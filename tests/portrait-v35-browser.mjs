@@ -55,10 +55,10 @@ try{
   await nav('Ops Office').click();
   await p.waitForTimeout(90);
   if(width===390){
-   await p.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.includes('DOTv36'));
+   await p.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.includes('DOTv37'));
    await p.context().setOffline(true);
    await p.reload();
-   assert.match(await p.title(),/DOTv36/);
+   assert.match(await p.title(),/DOTv37/);
    await nav('Bids').click();assert.equal(await p.locator('.d27-tender').count(),3);
    await p.context().setOffline(false);
   }else await p.reload();

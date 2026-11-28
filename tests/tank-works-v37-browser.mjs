@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';import http from 'node:http';import path from 'node:path';
+import {fileURLToPath} from 'node:url';import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const root=fileURLToPath(new URL('..',import.meta.url));
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
+const server=http.createServer((req,res)=>{const f=new URL(req.url,'http://local').pathname.replace(/^\/game\//,'')||'index.html',src=path.join(root,f);if(!/^[\w.-]+$/.test(f)||!mime[path.extname(src)]||!fs.existsSync(src))return res.writeHead(404).end();res.setHeader('Content-Type',mime[path.extname(src)]);res.end(fs.readFileSync(src));});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const b=await chromium.launch(process.env.WT_CHROMIUM?{executablePath:process.env.WT_CHROMIUM,args:['--no-sandbox']}:undefined);
+try{
+ const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ const btn=name=>p.getByRole('button',{name,exact:true});
+ const nav=name=>p.locator('#tabs').getByRole('button',{name,exact:true});
+ await p.goto('http://127.0.0.1:'+server.address().port+'/game/');
+ await p.locator('#newBusiness').fill('Water works');await btn('Start playing').click();
+ await nav('Invest').click();await btn('Fire protection').click();await btn('Buy tank and pumps').click();
+ await nav('Home').click();
+ const work=p.locator('[data-scene-hit="tank-works"]');
+ await work.waitFor();assert.equal(await p.locator('.d20-water-tank').count(),0);
+ await work.focus();await p.keyboard.press('Enter');
+ const dialog=p.getByRole('dialog',{name:'Tank and pumps'});await dialog.getByText('Under construction',{exact:true}).waitFor();
+ await btn('View in Invest').click();
+ assert.equal(await p.locator('#d21-upgrade-water').evaluate(e=>document.activeElement===e),true);
+ await btn('⌂ Return to Home').click();
+ assert.equal(await work.evaluate(e=>document.activeElement===e),true);
+ await p.screenshot({path:'/tmp/wt37-works.png'});
+ await p.evaluate(()=>{progress(state.player);render();});
+ assert.equal(await p.locator('[data-stage="fitting"]').count(),1);
+ await p.evaluate(()=>{progress(state.player);render();});
+ await p.locator('.d20-water-tank').waitFor();
+ const boxes=await p.evaluate(()=>{
+  const tank=document.querySelector('.d20-water-tank').getBBox(),pumps=document.querySelector('.d20-pump-house').getBBox();
+  return {tankRight:tank.x+tank.width,pumpLeft:pumps.x};
+ });
+ assert.ok(boxes.pumpLeft-boxes.tankRight>5,'grounded pump house and tank must have a visible gap');
+ assert.equal(await p.locator('.d37-water-connector').count(),1);
+ await p.screenshot({path:'/tmp/wt37-commissioned.png'});
+ assert.equal(await work.count(),0);assert.deepEqual(errors,[]);
+ console.log('PASS phone-width tank order, three visual states, timeframe, and Home-Invest-Home navigation');
+}finally{await b.close();server.close();}

@@ -292,6 +292,14 @@ function d27Expansion(s){
 function d27PopupScene(index,key,source){
  const s=state.player.sites[index], route=d21SceneRoutes[key];if(!s||!route)return;
  const forecastMoves=forecast(s), cap=siteCapacity(s,managementPenalty(state.player,s));
+ const construction={'tank-works':['Tank and pumps','Sprinklers'],'works-racking':['Racking'],'works-automation':['Automation','Replacement'],'works-dock':['Dock door'],'works-roof':['Roof sprinklers','Sprinklers'],'works-rack-fire':['In-rack sprinklers'],'works-expansion':['Expansion']}[key];
+ if(construction){
+  const queued=s.projects.filter(p=>p.remaining>0&&construction.includes(p.type));
+  if(!queued.length)return;
+  const next=Math.min(...queued.map(p=>p.remaining));
+  const title=queued[0].type==='Replacement'?'Automation replacement':construction[0];
+  return d27Modal(title,'<div class="d27-cost"><span>Status</span><strong>Under construction</strong></div><div class="d27-cost"><span>Months left</span><strong>'+num(next)+'</strong></div>'+d27Button('View in Invest',"d27SceneGo("+index+",'"+key+"')",false,'wide'),source);
+ }
  const entry={
   docks:['Dock doors','Forecast pallet moves',forecastMoves,'Dock capacity',DOT17Facilities.dockCapacity(s,dot19ShiftCount(s))],
   handling:['Pallet handling','Forecast pallet moves',forecastMoves,'Handling capacity',cap],

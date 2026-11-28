@@ -1,0 +1,43 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {compile,boot,setup} from './runtime.mjs';
+const app=compile(new URL('../',import.meta.url).pathname);
+test('sprinkler tank has groundwork, fitting, then commissioned plant and no stale fence',()=>{
+ const g=boot(app,31);setup(g);
+ assert.doesNotMatch(g.u(),/d37-tank-works/);
+ g.run('var s=selectedSite();DOT20Fire.order(s,state.player,DOT20Fire.WATER);render()');
+ assert.match(g.u(),/class="d37-tank-works" data-stage="groundworks"/);
+ assert.doesNotMatch(g.u(),/class="d20-water-tank"/);
+ assert.equal(g.run('DOT20Fire.footprint(s).water'),0);
+ g.run('d27PopupScene(0,"tank-works",{})');
+ assert.match(g.el('dialog').innerHTML,/Under construction/);
+ assert.match(g.el('dialog').innerHTML,/Months left<\/span><strong>2/);
+ assert.match(g.el('dialog').innerHTML,/View in Invest/);
+ g.run('progress(state.player);render()');
+ assert.match(g.u(),/class="d37-tank-works" data-stage="fitting"/);
+ assert.equal(g.run('DOT20Fire.footprint(s).water'),0);
+ g.run('progress(state.player);render()');
+ assert.doesNotMatch(g.u(),/d37-tank-works/);
+ assert.match(g.u(),/class="d20-water-tank"/);
+ assert.equal(g.run('DOT20Fire.footprint(s).water'),1);
+});
+test('a water supply upgrade shows both operational plant and the new worksite',()=>{
+ const g=boot(app,31);setup(g);
+ g.run('var s=selectedSite();s.sections=2;s.fireProtection={water:1,roof:1,rack:0};DOT20Fire.order(s,state.player,DOT20Fire.WATER);render()');
+ assert.match(g.u(),/d37-tank-works/);
+ assert.match(g.u(),/class="d20-water-tank"/);
+ assert.equal(g.run('DOT20Fire.footprint(s).water'),1);
+});
+test('all queued physical asset types have an on-site cue, but non-physical CI does not',()=>{
+ const g=boot(app,31);setup(g);
+ g.run(`var s=selectedSite(); s.sections=3;s.racks=11;s.fireProtection={water:2,roof:1,rack:0};
+ s.automationAssets=[{section:0,commissioned:1,expires:120}];
+ s.projects=[{type:"Racking",remaining:1},{type:"Dock door",remaining:1},{type:"Automation",section:2,remaining:2},{type:"Replacement",section:0,remaining:2},{type:"Roof sprinklers",remaining:2,fireGoal:2},{type:"In-rack sprinklers",remaining:1,fireGoal:1},{type:"Expansion",remaining:4},{type:"CI",remaining:2}];render();`);
+ for(const id of ['works-racking','works-dock','works-automation','works-roof','works-rack-fire','works-expansion'])assert.match(g.u(),new RegExp('data-scene-hit="'+id+'"'));
+ assert.match(g.u(),/data-work-type="Replacement"/);
+ assert.doesNotMatch(g.u(),/data-work-type="CI"/);
+ assert.equal(g.run('DOT17Facilities.doorCount(s)'),4);
+ assert.equal(g.run('DOT20Fire.footprint(s).roof'),1);
+ g.run('s.projects=[];render()');
+ assert.doesNotMatch(g.u(),/data-scene-hit="works-/);
+ assert.match(g.u(),/d20-water-tank/);
+});

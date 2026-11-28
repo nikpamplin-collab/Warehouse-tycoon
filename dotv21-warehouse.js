@@ -440,13 +440,40 @@ const DOT21Yard=(()=>{
   }
   if(!pickup&&delivery.interior)art+=hit('handling','Unloading and handling',delivery.interior);
   art+=office(v,hit)+canteen(v.welfareTier,hit);
+  // The same pad stays in place from groundwork to commissioning.
+  const tankJob=(v.projects||[]).find(p=>p.remaining>0&&(p.type==='Tank and pumps'||p.type==='Sprinklers'));
+  if(tankJob){
+   const staged=tankJob.remaining<=1, tx=-3.8,ty=fire.water>0?3.5:-3.6, a=tx-2.55,b=ty-2.35,w=5.05,d=4.6,[cx,cy]=P(tx,ty,.03);
+   const fence='#aa622f', ou=1.25, south=[[a,b,ou],[a+w,b,ou]],east=[[a+w,b,ou],[a+w,b+d,ou]],west=[[a,b,ou],[a,b+d,ou]],north=[[a,b+d,ou],[a+w,b+d,ou]];
+   function rail(seg){
+    const [l,r]=seg;
+    let out=line(seg,fence,2,'3 2');
+    for(let i=0;i<=4;i++){const px=l[0]+(r[0]-l[0])*i/4,py=l[1]+(r[1]-l[1])*i/4;out+=line([[px,py,.08],[px,py,ou]],fence,1.7);}
+    return out;
+   }
+   let work=plane(a,b,w,d,'#b99f75',.02,'#705c40')+plane(a+.45,b+.5,w-.90,d-1,'#beb8ab',.09,'#8c8474')+rail(north)+rail(west);
+   if(staged){
+    work+='<path d="M'+(cx-23)+' '+(cy-27)+'v25c0 12 46 12 46 0v-25Z" fill="#7d9086" stroke="#57675c" stroke-width="1.4"/><ellipse cx="'+cx+'" cy="'+(cy-27)+'" rx="23" ry="8" fill="#58645c" stroke="#a9b8a8" stroke-width="2"/>';
+    work+=box(tx+.7,ty+.7,1.27,.75,.62,'steel')+line([[tx-.8,ty,.15],[tx+.6,ty-.65,.15],[tx+1.92,ty-.65,.15]],'#a44d3a',2.4);
+   }else{
+    work+=box(tx-.55,ty-.58,1.23,.83,.34,'dark')+box(tx-.5,ty-.56,1.12,.76,.53,'warm',.34);
+    work+=line([[tx-.19,ty-.27,.68],[tx+.75,ty+.13,1.55],[tx+1.48,ty+.52,.42]],'#d98b32',3);
+    work+=box(tx+1.35,ty+.35,.51,.44,.23,'steel');
+    for(let i=0;i<3;i++)work+=box(tx-1.42+i*.28,ty+.77,.16,1.12,.13,'steel',.13);
+   }
+   work+=rail(south)+rail(east);
+   art+=hit('tank-works','Tank and pumps under construction, '+tankJob.remaining+' '+(tankJob.remaining===1?'month':'months')+' left','<g class="d37-tank-works" data-stage="'+(staged?'fitting':'groundworks')+'">'+work+'</g>');
+  }
   // Draw external plant and in-building sprinklers only on commissioning.
   if(fire.water>0){
-   const tx=-3.8,ty=-3.6,[x,y]=P(tx,ty,.02);
-   let plant='<g class="d20-water-tank">'+shadow(tx,ty,38,11)+'<path d="M'+(x-30)+' '+(y-48)+'v44c0 15 60 15 60 0v-44Z" fill="#527b70" stroke="#3c665e" stroke-width="1.45"/><ellipse cx="'+x+'" cy="'+(y-48)+'" rx="30" ry="9" fill="#96ad9f" stroke="#3c665e" stroke-width="1.45"/><ellipse cx="'+(x+4)+'" cy="'+(y-49)+'" rx="6" ry="2.7" fill="#627d70"/>';
+   const tx=-3.8,ty=-3.6,px=-3.15,py=1.9,[x,y]=P(tx,ty,.02);
+   let plant=plane(px-.23,py-.27,2.21,2.10,'#aaa99b',.025,'#8d927f');
+   plant+='<g class="d20-water-tank">'+shadow(tx,ty,38,11)+'<path d="M'+(x-30)+' '+(y-48)+'v44c0 15 60 15 60 0v-44Z" fill="#527b70" stroke="#3c665e" stroke-width="1.45"/><ellipse cx="'+x+'" cy="'+(y-48)+'" rx="30" ry="9" fill="#96ad9f" stroke="#3c665e" stroke-width="1.45"/><ellipse cx="'+(x+4)+'" cy="'+(y-49)+'" rx="6" ry="2.7" fill="#627d70"/>';
    for(const z of [8,19,29,40])plant+='<path d="M'+(x-30)+' '+(y-z)+'q30 14 60 0" stroke="#a5b8a7" stroke-opacity=".68" fill="none"/>';
-   plant+='</g><g class="d20-pump-house">'+box(-5,1,2.35,1.87,1.69,'clad')+box(-5.11,.9,2.57,2.07,.14,'steel',1.69)+'</g>';
-   plant+=line([[tx,-1.6,.43],[tx,1,.43],[0,1,.43]],'#a94437',2.5);
+   plant+='</g><g class="d20-pump-house">'+box(px,py,1.75,1.55,1.38,'clad')+box(px-.11,py-.10,1.97,1.75,.14,'steel',1.38)+'</g>';
+   const intake=P(px+.37,py,.34);
+   plant+='<path class="d37-water-connector" d="M'+(x+30)+' '+(y-7)+'L'+(x+40)+' '+(y-7)+'L'+intake.join(' ')+'" stroke="#a94437" stroke-width="2.5" fill="none"/>';
+   plant+=line([[px+1.36,py,.34],[px+1.62,py-.30,.34],[-.06,py-.30,.34]],'#a94437',2.5);
    art+=hit('tank','Sprinkler tank and pump house',plant);
   }
   if(fire.roof>0){
@@ -473,7 +500,60 @@ const DOT21Yard=(()=>{
     line([[x,y,.08],[x+w,y,.08],[x+w,y+d,.08],[x,y+d,.08],[x,y,.08]],'#9c6e2d',2,'6 4');
    if(site.queued.remaining<=4)for(const xx of [x,x+w])for(const yy of [y,y+d])works+=line([[xx,yy,0],[xx,yy,4.3]],'#687571',2.5);
    if(site.queued.remaining<=2)works+=line([[x,y,4.3],[x+w,y,4.3],[x+w,y+d,4.3],[x,y+d,4.3],[x,y,4.3]],'#687571',2.1);
-   art+=hit('projects','Expansion in progress',works+'</g>');
+   art+=hit('works-expansion','Expansion in progress',works+'</g>');
+  }
+  // Project art is deliberately separate from commissioned capacity and assets.
+  const queued=(type)=>(v.projects||[]).filter(p=>p.type===type&&p.remaining>0);
+  const safetyAmber='#a85a27';
+  const fenced=(x,y,w,d)=>plane(x,y,w,d,'#edcf804a',.14,safetyAmber)+
+   line([[x,y,.26],[x+w,y,.26],[x+w,y+d,.26],[x,y+d,.26],[x,y,.26]],safetyAmber,2.5,'5 3');
+  const post=(x,y,z)=>line([[x,y,.09],[x,y,z]],safetyAmber,2);
+  const jobMark=(x,y,z)=>{
+   const [a,b]=P(x,y,z);
+   return '<g class="d37-work-sign" aria-hidden="true"><circle cx="'+a+'" cy="'+b+'" r="31" fill="transparent"/><path d="M'+a+' '+(b-15)+'l16 28h-32z" fill="#ffce69" stroke="#704425" stroke-width="2.4" stroke-linejoin="round"/><path d="M'+a+' '+(b-6)+'v8m0 4v1" stroke="#3f2818" stroke-width="3" stroke-linecap="round"/></g>';
+  };
+  const work=(key,type,project,shape)=>hit(key,type+' under construction, '+project.remaining+' '+(project.remaining===1?'month':'months')+' left','<g class="d37-asset-works" data-work-type="'+esc(project.type)+'">'+shape+'</g>');
+  const racks=queued('Racking');
+  if(racks.length){
+   const target=model({...v,racks:count(v.racks)+racks.length}), nextRacks=target.racks.slice(m.bays);
+   if(nextRacks.length){
+    let setupArt='';
+    for(const [x,y] of nextRacks){
+     setupArt+=fenced(x-.25,y-.30,2.93,1.8)+box(x+.28,y+.12,2.11,.29,.17,'beam',.12)+box(x+.31,y+.62,1.59,.32,.20,'blue',.12);
+     setupArt+=post(x-.15,y-.16,.8)+post(x+2.52,y-.16,.8);
+    }
+    const [x,y]=nextRacks[0];
+    art+=work('works-racking','Pallet racking',racks[0],setupArt+jobMark(x+1.4,y-.4,1.30));
+   }
+  }
+  for(const key of ['Automation','Replacement']){
+   for(const p of queued(key)){
+    const [a,b]=sectionOrigin(p.section??0), x=a+3.65,y=b+5.63,w=7.75,d=8.65;
+    let shape=fenced(x-.40,y-.35,w+.8,d+.7);
+    for(const xx of [x,x+w])for(const yy of [y,y+d])shape+=post(xx,yy,p.remaining>1?1.7:3.8);
+    shape+=line([[x,y,1.67],[x+w,y,1.67],[x+w,y+d,1.67]],'#af7944',1.9,'5 2');
+    shape+=box(x+.5,y+.4,1.28,.84,.45,'steel',.11)+jobMark(x+w-.4,y+.30,2.6);
+    art+=work('works-automation',key==='Replacement'?'Automation replacement':'Automation',p,shape);
+   }
+  }
+  for(const p of queued('Dock door')){
+   const built=new Set(docks.map(d=>d.id)), next=dockPlan(count(v.dockDoors)+1,site.sections).find(d=>!built.has(d.id));
+   if(!next)break;
+   const x=next.x,w=next.width;
+   const scaffold=line([[x,25.94,.03],[x,25.94,3.85],[x+w,25.94,3.85],[x+w,25.94,.03]],safetyAmber,3,'5 2')+fenced(x,22.25,w,3.43)+line([[x,25.84,1.5],[x+w,25.84,1.5]],'#d1a153',2);
+   art+=work('works-dock','New dock door',p,scaffold+jobMark(x+w*.5,26,4.8));
+   break;
+  }
+  for(const p of [...queued('Roof sprinklers'),...queued('Sprinklers')]){
+   const section=Math.min(site.sections-1,count(fire.roof)), [x,y]=sectionOrigin(section);
+   const mark=fenced(x+13,y+16,5.5,3.9)+line([[x+13,y+19,4.65],[x+18,y+19,4.65],[x+18,y+17,4.65]],'#b56645',2.2,'5 2');
+   art+=work('works-roof','Roof sprinklers',p,mark+jobMark(x+16,y+18,5.4));
+  }
+  for(const p of queued('In-rack sprinklers')){
+   const bay=m.racks[Math.min(m.racks.length-1,protectedBays)];
+   const [x,y]=bay||[4,12.7];
+   const shape=fenced(x-.2,y-.53,3,1.85)+line([[x,y+1.4,6.85],[x+2.73,y+1.4,6.85]],'#b56645',2.3,'5 2');
+   art+=work('works-rack-fire','In-rack sprinklers',p,shape+jobMark(x+1.3,y+.7,7.6));
   }
   const marks={'alert-office':[23,4,2],'alert-dock':[primary?primary.x+1.6:6,28,3],'alert-storage':[11,12,6],dock:[26,28,3],handling:[24,19,2.5],storage:[11,12,6],idle:[32,6,1.8],works:[bx+9,by+6,3]};
   for(const d of (v.diagnostics||[])){
