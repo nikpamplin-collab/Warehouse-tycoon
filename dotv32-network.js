@@ -7,6 +7,11 @@ const d32Works=s=>(s.projects||[]).find(p=>p.type==='Expansion'&&p.remaining>0);
 function d32Sites(region){
  return [state.player,...state.rivals].flatMap((c,i)=>c.bankrupt?[]:c.sites.filter(s=>!region||s.region===region).map(s=>({s,c,own:!i,colour:i?d32Colours[(i-1)%d32Colours.length]:'#8ddbd5',key:s.id})));
 }
+function d32RegionSites(id){
+ const list=d32Sites(id),build=d40Pending(id);
+ if(build)list.push({s:{name:regionOf(id).name+' DC',sections:0},c:state.player,own:true,colour:'#ffcf80',key:'build-'+id,build});
+ return list;
+}
 function d32Reset(){D27.map=false;D27.region=null;D32.site=null;D32.selected=null;}
 function d32Snapshot(){return d32Sites().filter(e=>!e.own).map(({s,c})=>({id:s.id,owner:c.name,region:s.region,area:d32Area(s),works:!!d32Works(s)}));}
 function d32Changes(before,after){
@@ -34,10 +39,10 @@ function d32Path(d,color,w,dash=''){
  return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
 }
 function d32Shed(e,x,y,i,tile=35){
- const {s,colour,own,c}=e, sections=d32Area(s)/25000, project=d32Works(s), col=d32Cell(sections+(project?0:-1))[0]+1, rows=sections>2?2:1, depth=tile, h=15;
+ const {s,colour,own,c,build}=e, sections=build?0:d32Area(s)/25000, project=build||d32Works(s), col=d32Cell(sections+(project?0:-1))[0]+1, rows=sections>2?2:1, depth=tile, h=15;
  const roof=(a,b,color,stroke)=>d32Polygon(d32Shape(a,b,tile,depth,h),color,stroke);
  const cell=j=>{const [column,row]=d32Cell(j);return [x+column*tile+row*depth*.46,y-row*depth*.66];};
- const frontage=(Math.max(...Array.from({length:sections},(_,i)=>d32Cell(i)[0]))+1)*tile;
+ const frontage=(Math.max(0,...Array.from({length:sections},(_,i)=>d32Cell(i)[0]))+1)*tile;
  let art=d32Polygon(d32Shape(x-10,y+37,frontage+22,59),'#8d9b92','#abb7a5');
  art+=d32Polygon(d32Shape(x-14,y+39,frontage+25,55),'#566663');
  for(let j=sections-1;j>=0;j--){
@@ -57,7 +62,7 @@ function d32Shed(e,x,y,i,tile=35){
   if(project.remaining<=3)art+=d32Path('M'+d32Shape(a,b,tile,depth,15).map(p=>p.join(' ')).join('L')+'Z','#626664',2);
   art+='<g transform="translate('+(a+tile*.78)+' '+(b-4)+')"><ellipse cx="0" cy="3" rx="7" ry="3" fill="#786341"/><path d="M-3 0v-47h6v47m-6-9 6-9-6-9 6-9-6-9m-26-1h49m-49 0 26-8 23 8m-39 0v14h4" fill="none" stroke="#ffcd64" stroke-width="2" stroke-linejoin="round"/><circle cy="-48" r="2.5" fill="#fff5ce"/></g>';
  }
- const doors=DOT17Facilities.doorCount(s);
+ const doors=build?0:DOT17Facilities.doorCount(s);
  for(let j=0;j<doors;j++){
   const a=x+5+(j+.4)*(frontage-9)/doors, w=Math.min(9,(frontage-9)/doors*.69);
   art+='<rect x="'+a+'" y="'+(y-11)+'" width="'+w+'" height="11" rx="1" fill="#19252b" stroke="#a2b2a6" stroke-width=".6"/>';
@@ -67,10 +72,10 @@ function d32Shed(e,x,y,i,tile=35){
    art+=d32Polygon(d32Shape(a-12,y+24,8,6,2),colour,'#455961');
   }
  }
- const label=own?'Your depot':c.name, short=label.length>16?label.slice(0,14)+'…':label;
+ const label=build?'Your worksite':own?'Your depot':c.name, short=label.length>16?label.slice(0,14)+'…':label;
  const cy=y-(rows-1)*depth*.66-h-41, tx=x+Math.max(26,frontage/2);
  const lw=Math.max(58,Math.min(115,short.length*6.4+14));
- return '<g data-d32-pin="'+i+'" data-footprint="'+d32Area(s)+'" data-construction="'+(project?'expansion':'none')+'" role="button" tabindex="0" aria-label="'+esc(label+': '+s.name+', '+num(d32Area(s))+' square feet'+(project?', expansion underway':''))+'" aria-pressed="'+(D32.selected===e.key)+'" onclick="d32Select('+i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();d32Select('+i+')}">'+
+ return '<g data-d32-pin="'+i+'" data-footprint="'+d32Area(s)+'" data-construction="'+(build?'new-site':project?'expansion':'none')+'" role="button" tabindex="0" aria-label="'+esc(label+': '+s.name+', '+num(d32Area(s))+' square feet'+(build?', under construction, '+build.remaining+' months remaining':project?', expansion underway':''))+'" aria-pressed="'+(D32.selected===e.key)+'" onclick="d32Select('+i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();d32Select('+i+')}">'+
  '<rect x="'+(x-12)+'" y="'+(cy-2)+'" width="'+(col*tile+42)+'" height="'+(y+37-cy)+'" fill="transparent"/>'+
  art+d32Path('M'+tx+' '+(cy+21)+'v13',colour,1.7)+'<rect x="'+(tx-lw/2)+'" y="'+cy+'" width="'+lw+'" height="22" rx="5" fill="#182431" stroke="'+colour+'"/><text x="'+tx+'" y="'+(cy+15)+'" text-anchor="middle" fill="'+colour+'" font-size="11" font-weight="750">'+esc(short)+'</text></g>';
 }
@@ -136,24 +141,25 @@ function d32Zoom(){
  d32Transition(()=>{D27.map=true;},true,'#d27-home-title');
 }
 function d32Select(i){
- const e=d32Sites(D27.region)[i];if(!e)return;
+ const e=d32RegionSites(D27.region)[i];if(!e)return;
  D32.selected=e.key;render();
  const pin=document.querySelector('[data-d32-pin="'+i+'"]');pin?.focus({preventScroll:true});
 }
 function d32Inspect(){
- const e=d32Sites(D27.region).find(e=>e.key===D32.selected);if(!e)return;
+ const e=d32RegionSites(D27.region).find(e=>e.key===D32.selected);if(!e)return;
+ if(e.build){d32Reset();pickRegion(e.build.region);goFromNav('investment');return;}
  if(e.own){d32Transition(()=>{selectedSiteId=e.s.id;selected=e.s.region;d32Reset();},false,'#d27-home-title');return;}
  const idx=d32Sites(D27.region).findIndex(entry=>entry.key===e.key);
  d32Transition(()=>{D32.site=e.key;D32.detailPan=0;},false,'#d27-home-title',idx%2?'73% 50%':'24% 50%');
 }
 function d32RegionView(){
- const list=d32Sites(D27.region), entry=list.find(e=>e.key===D32.selected)||list[0], region=regionOf(D27.region);
+ const list=d32RegionSites(D27.region), entry=list.find(e=>e.key===D32.selected)||list[0], region=regionOf(D27.region);
  if(entry)D32.selected=entry.key;
- const projects=list.filter(e=>d32Works(e.s)).length;
- const item=entry?'<div class="d32-selection"><div><b>'+esc((entry.own?'Your depot':entry.c.name)+' · '+entry.s.name)+'</b><span>'+num(d32Area(entry.s))+' sq ft open</span>'+
+ const projects=list.filter(e=>d32Works(e.s)).length,open=list.filter(e=>!e.build).length;
+ const item=entry?.build?'<div class="d32-selection"><div><b>Warehouse under construction</b><span>25,000 sq ft · '+num(entry.build.remaining)+' mo left</span></div>'+d27Button('View in Invest','d32Inspect()',false,'quiet')+'</div>':entry?'<div class="d32-selection"><div><b>'+esc((entry.own?'Your depot':entry.c.name)+' · '+entry.s.name)+'</b><span>'+num(d32Area(entry.s))+' sq ft open</span>'+
  (d32Works(entry.s)?'<strong>+25,000 sq ft · '+num(d32Works(entry.s).remaining)+' mo left</strong>':'')+'</div>'+d27Button(entry.own?'Open site ›':'Inspect site ›','d32Inspect()')+'</div>':'<div class="d32-selection">No warehouses in this territory.</div>';
  const invest=!list.some(e=>e.own)?'<div class="d32-selection"><span>You have no depot here.</span>'+d27Button('Open in Invest',"d32Reset();pickRegion('"+region.id+"');goFromNav('investment')",false,'quiet')+'</div>':'';
- return '<section class="d27-home d32-home"><h2 id="d27-home-title" tabindex="-1">'+esc(region.name)+'</h2><p class="d32-sub">'+num(list.length)+' '+(list.length===1?'site':'sites')+' · '+num(projects)+' being extended</p><div class="d32-art"><div class="d32-stage">'+d32Art(list,region.id)+'</div></div>'+item+invest+'</section>';
+ return '<section class="d27-home d32-home"><h2 id="d27-home-title" tabindex="-1">'+esc(region.name)+'</h2><p class="d32-sub">'+num(open)+' '+(open===1?'site':'sites')+' open · '+num(projects)+' being extended'+(d40Pending(region.id)?' · 1 new build':'')+'</p><div class="d32-art"><div class="d32-stage">'+d32Art(list,region.id)+'</div></div>'+item+invest+'</section>';
 }
 function d32RivalModel(s){
  const live=contracts(s), spaces=siteSpace(s), occupied=live.reduce((sum,k)=>sum+k.spaces,0);

@@ -20,7 +20,7 @@ try{
   await p.getByRole('dialog',{name:'UK economy: Steady'}).getByText(/New regional tenders are near normal levels/).waitFor();
   await btn('Close').click();
   assert.equal(await btn('UK economy: Steady').evaluate(el=>el===document.activeElement),true);
-  await p.evaluate(()=>{state.player.cash=1e7;openRegion('north');});
+  await p.evaluate(()=>{state.player.cash=1e7;state.player.sites.push(site('north'));state.tenders.push(...d34Offer(state,true));render();});
   await btn('National tenders').click();
   await btn('UK economy: Steady').waitFor();
   await p.evaluate(()=>{state.economy.phase='boom';state.economy.months=ECON.boom.max-1;advanceEconomy(state);render();});
@@ -46,7 +46,7 @@ try{
   await p.evaluate(()=>{state.month=14;state.tenders=[...d34Offer(state)];render()});
   await btn('View national tender').click();assert.equal(await btn('Submit one bid').count(),0);
   await btn('Close').click();
-  await p.evaluate(()=>{openRegion('south');state.player.sites.forEach(s=>{s.sections=2;s.racks=18;s.staff=9;s.shiftStaff=[5,4,0]})});
+  await p.evaluate(()=>{state.player.sites.push(site('south'));render();state.player.sites.forEach(s=>{s.sections=2;s.racks=18;s.staff=9;s.shiftStaff=[5,4,0]})});
   await btn('View national tender').click();assert.equal(await p.locator('.d34-split tbody tr').count(),3);
   await p.locator('#d34-split-0').fill('2000');await p.locator('#d34-split-1').fill('2000');
   assert.equal(await p.locator('#d34-assigned-2').innerText(),'2,000');

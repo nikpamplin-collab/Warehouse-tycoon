@@ -7,7 +7,7 @@ test('national is locked before a second region, then separate and not bulk-bid'
  assert.match(g.u(),/id="d34-national"[^>]*disabled/);
  assert.match(g.u(),/Open a second region to unlock/);
  assert.equal(g.run('D34.tab'),'regional');
- g.run('state.player.cash=1e7;openRegion("north")');
+ g.run('state.player.cash=1e7;state.player.sites.push(site("north"));state.tenders.push(...d34Offer(state,true));render()');
  assert.doesNotMatch(g.u(),/Retail network contract/);
  g.run('state.player.sites.forEach(s=>{s.racks=9;s.staff=6;s.shiftStaff=[6,0,0]});bidAll()');
  assert.equal(g.run('state.bids[state.tenders.find(t=>t.national).id]'),undefined);
@@ -16,7 +16,7 @@ test('national is locked before a second region, then separate and not bulk-bid'
 });
 test('one split awards at all sites, conserves volume and revenue and renews as one',()=>{
  const g=boot(app,73);setup(g);
- g.run('state.player.cash=1e7;openRegion("north");var t=state.tenders.find(t=>t.national);state.player.sites.forEach(s=>{s.racks=9;s.staff=6;s.shiftStaff=[6,0,0]}); state.bids[t.id]={shares:[700,300],storage:12,handling:3}');
+ g.run('state.player.cash=1e7;state.player.sites.push(site("north"));state.tenders.push(...d34Offer(state,true));render();var t=state.tenders.find(t=>t.national);state.player.sites.forEach(s=>{s.racks=9;s.staff=6;s.shiftStaff=[6,0,0]}); state.bids[t.id]={shares:[700,300],storage:12,handling:3}');
  const before=g.run('JSON.stringify(state)');
  assert.equal(g.run('d34Check(state.player,t,[700,300]).ok'),true);
  assert.equal(g.run('JSON.stringify(state)'),before);
@@ -34,10 +34,10 @@ test('one split awards at all sites, conserves volume and revenue and renews as 
 });
 test('three-region tender needs all three; no partial awards on a capacity or budget breach',()=>{
  const g=boot(app,88);setup(g);
- g.run('state.player.cash=1e7;openRegion("north");state.month=14;var t=d34Offer(state)[0];var alloc=[2000,2000,2000]');
+ g.run('state.player.cash=1e7;state.player.sites.push(site("north"));state.tenders.push(...d34Offer(state,true));render();state.month=14;var t=d34Offer(state)[0];var alloc=[2000,2000,2000]');
  assert.equal(g.run('t.regions.length'),3);assert.equal(g.run('t.spaces'),6000);
  assert.equal(g.run('d34Check(state.player,t,alloc).ok'),false);
- g.run('openRegion("south");state.player.sites.forEach(s=>{s.sections=2;s.racks=18;s.staff=9;s.shiftStaff=[5,4,0]})');
+ g.run('state.player.sites.push(site("south"));render();state.player.sites.forEach(s=>{s.sections=2;s.racks=18;s.staff=9;s.shiftStaff=[5,4,0]})');
  assert.equal(g.run('d34Check(state.player,t,alloc).ok'),true);
  g.run('state.bids[t.id]={shares:alloc,storage:1000,handling:1000}');
  assert.match(g.run('d34Result(t).text'),/budget/);

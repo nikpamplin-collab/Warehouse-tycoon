@@ -128,8 +128,8 @@ function d27Map(s){
  const outline=D27_OUTLINE;
  const map='<svg viewBox="0 0 425 329" class="d27-map-svg" aria-label="UK warehouse territories"><path d="'+outline+'" fill="#a6c6a7" stroke="#4f7961" stroke-width="2"/>'+
  D27_PINS.map(([id,x,y,dx,dy,w])=>{
-  const label=regionOf(id).name,n=d32Sites(id).length;
-  return '<g role="button" tabindex="0" id="d27-map-'+id+'" aria-label="'+esc(label)+': '+n+' warehouses" data-d27-region="'+id+'"><path d="M'+x+' '+y+'l'+dx+' '+dy+'" stroke="#266454" stroke-width="2"/><circle cx="'+x+'" cy="'+y+'" r="9" fill="'+(n?'#166558':'#677a73')+'" stroke="white" stroke-width="2"/><rect x="'+(x+dx)+'" y="'+(y+dy-15)+'" width="'+w+'" height="32" rx="8" fill="#f8fff6" stroke="#276557" stroke-width="1.5"/><text x="'+(x+dx+w/2)+'" y="'+(y+dy+6)+'" text-anchor="middle">'+esc(label)+'</text></g>';
+  const pending=d40Pending(id),label=regionOf(id).name,n=d32Sites(id).length;
+  return '<g role="button" tabindex="0" id="d27-map-'+id+'" aria-label="'+esc(label)+': '+n+' warehouses'+(pending?', your warehouse under construction':'')+'" data-d27-region="'+id+'"><path d="M'+x+' '+y+'l'+dx+' '+dy+'" stroke="#266454" stroke-width="2"/><circle cx="'+x+'" cy="'+y+'" r="9" fill="'+(pending?'#f4ba59':n?'#166558':'#677a73')+'" stroke="white" stroke-width="2"/><rect x="'+(x+dx)+'" y="'+(y+dy-15)+'" width="'+w+'" height="32" rx="8" fill="#f8fff6" stroke="#276557" stroke-width="1.5"/><text x="'+(x+dx+w/2)+'" y="'+(y+dy+6)+'" text-anchor="middle">'+esc(label)+(pending?' ⚒':'')+'</text></g>';
  }).join('')+'</svg>';
  return '<section class="d27-home d27-map"><h2 id="d27-home-title" tabindex="-1">UK network</h2>'+map+'</section>';
 }
@@ -208,7 +208,8 @@ function d27Investment(){
    '<div class="d27-cost d27-cash"><b>Cash available</b><strong>'+cash(c)+'</strong></div>';
  if(D21.upgrade==='bank')return html+d27Bank();
  if(D21.upgrade==='welfare'&&s)return html+d31WelfareInvest(s);
- if(!s)return html+d27Buy('Open warehouse',fmt(r.cost),'Immediate','25,000 sq ft',"openRegion(\'"+r.id+"\')",state.finished||c.cash<r.cost,'newsite','Opening gives access to tenders in this territory. Starting running costs: '+fmt(playerSiteOverhead({region:r.id,sections:1}))+' per month.','','Open warehouse');
+ if(!s)return html+d40Invest(r.id);
+ if(d40Pending(r.id))html+=d40Invest(r.id);
  html+='<div id="d15-investment"><div id="d21-upgrade">'+d27Orders(s)+'</div></div>';
  return html+d27Expansion(s)+(s.projects.length?d27Panel('<div class="d27-with-info"><h3 id="d15-projects">Work in progress · '+s.projects.length+'</h3></div>'+s.projects.map((p,i)=>'<div class="d27-project"><b>'+esc(p.type==='CI'?'Continuous improvement programme':p.type)+'</b><span>'+num(p.remaining)+' '+(p.remaining===1?'month':'months')+'</span>'+d27Button('Cancel','cancelProject('+i+')',p.mortgaged||p.type==='Replacement','quiet')+'</div>').join('')):'<div id="d15-projects"></div>');
 }
@@ -285,7 +286,9 @@ function d27Bank(){
   (d26FreePlay()?line('Starter loan available',fmt(starter))+d27Button('Borrow '+fmt(Math.min(starter,V18.drawStep)||V18.drawStep)+' starter cash','d26BorrowStarter()',dead||!starter,'wide'):'')+
   line('Business credit available',fmt(q.available))+d27Button('Borrow '+fmt(Math.min(q.available,V18.drawStep)||V18.drawStep),'borrow()',dead||!q.available,'wide'),'','d27-buy')+
  d27Panel('<div class="d27-with-info"><h3>Repay</h3>'+d27Info('repay','Repayment','<p>Repay up to £25,000 from available cash. Any scheduled loan repayments continue until the balance is cleared.</p>')+'</div>'+
-  line('Loan balance',fmt(c.debt))+d27Button('Repay up to £25,000','repay()',dead||c.debt<=0||c.cash<=0,'wide'),'','d27-buy');
+  line('Loan balance',fmt(c.debt))+d27Button('Repay up to £25,000','repay()',dead||c.debt<=0||c.cash<=0,'wide'),'','d27-buy')+
+ (c.loans||[]).filter(l=>l.purpose==='new-site').map(l=>d27Panel('<div class="d27-with-info"><h3>'+esc(regionOf(l.region).name)+' site mortgage</h3></div>'+
+  d27Numbers([['Balance',fmt(l.balance)],['Payment / month',fmt(Math.min(l.payment,l.balance+loanRound(l.balance*l.rate)))],['Months left',num(l.months)]]),'','d27-buy')).join('');
 }
 function d27Expansion(s){
  const c=state.player, q=d26FreePlay()?d26MortgageOffer(s):null, busy=s.projects.some(p=>p.type==='Expansion');
