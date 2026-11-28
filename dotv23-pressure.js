@@ -40,7 +40,7 @@ function d23Advance(){
  let i=0,last=null,interrupted=false;
  for(;i<3;){
   last=nextMonth(true);i++;
-  interrupted=state.events.some(e=>!/^(RIVAL EXPANSION|OBJECTIVE ACHIEVED)/.test(e))||!!state.player.last?.incidents?.length;
+  interrupted=!!D32.news.length||state.events.some(e=>!/^(RIVAL EXPANSION|OBJECTIVE ACHIEVED)/.test(e))||!!state.player.last?.incidents?.length;
   if(interrupted||d23Signals().length)break;
  }
  render();

@@ -3,7 +3,7 @@ import fs from 'node:fs';import http from 'node:http';import path from 'node:pat
 import {fileURLToPath} from 'node:url';import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const root=fileURLToPath(new URL('..',import.meta.url));
-const legacy=process.env.WT_LEGACY_FOLDER, content={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
+const legacy=process.env.WT_LEGACY_FOLDER, content={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
 let base=root;
 const server=http.createServer((req,res)=>{
  const file=new URL(req.url,'http://local').pathname.replace(/^\/game\//,'')||'index.html';
@@ -31,8 +31,8 @@ try{
   await btn('⌂ Return to Home').click();
   assert.equal(await dock.evaluate(x=>document.activeElement===x),true);
   if(width===844)await p.screenshot({path:'/tmp/wt27-home.png'});
-  await btn('− Zoom out to UK map').click();await p.locator('#d27-map-mid').press('Enter');await dock.waitFor();
-  await btn('− Zoom out to UK map').click();await p.locator('#d27-map-north').press('Enter');
+  await btn('− Zoom out to region').click();await btn('− Zoom out to UK map').click();await p.locator('#d27-map-mid').press('Enter');await btn('Open site ›').click();await dock.waitFor();
+  await btn('− Zoom out to region').click();await btn('− Zoom out to UK map').click();await p.locator('#d27-map-north').press('Enter');
   await btn('Open in Invest').click();await btn('Open warehouse').waitFor();
   await nav('Home').click();
   await p.evaluate(()=>{const s=state.player.sites[0];state.player.cash=500000;s.contracts=[{name:'Fixture',start:state.month,end:state.month+6,spaces:220,moves:1000,storage:16,handling:5.5}];save();});
@@ -277,7 +277,7 @@ try{
   assert.deepEqual(errors,[]);await ctx.close();console.log('PASS welfare purchase, upgrade credits, immediate mood, each SVG tier and Home to Invest routing');
  }
  if(process.env.WT_V30_FOLDER){
-  const ctx=await browser.newContext();const p=await ctx.newPage(),oldKey='warehouse_tycoon_dotv30',newKey='warehouse_tycoon_dotv31';
+  const ctx=await browser.newContext();const p=await ctx.newPage(),oldKey='warehouse_tycoon_dotv30',newKey='warehouse_tycoon_dotv32';
   base=process.env.WT_V30_FOLDER;await p.goto(url);await p.locator('#newBusiness').fill('Saved v30 company');await p.getByRole('button',{name:'Start playing'}).click();
   await p.evaluate(()=>{const s=selectedSite();DOT30People.hire(state,s,'ops',DOT30People.pool(state,s,'ops')[0].id);s.peopleMood=4.4;save();});
   const old=await p.evaluate(k=>localStorage.getItem(k),oldKey);assert.ok(old);
@@ -289,7 +289,7 @@ try{
   await ctx.close();base=root;console.log('PASS v30 → v31 → v30, named team and mood preserved');
  }
  if(process.env.WT_V29_FOLDER){
-  const ctx=await browser.newContext();const p=await ctx.newPage(),oldKey='warehouse_tycoon_dotv29',newKey='warehouse_tycoon_dotv31';
+  const ctx=await browser.newContext();const p=await ctx.newPage(),oldKey='warehouse_tycoon_dotv29',newKey='warehouse_tycoon_dotv32';
   base=process.env.WT_V29_FOLDER;await p.goto(url);await p.locator('#newBusiness').fill('Saved v29 company');await p.getByRole('button',{name:'Start playing'}).click();
   await p.evaluate(()=>{Object.assign(selectedSite(),{managers:2,hs:true,stockController:true});save();});
   const old=await p.evaluate(k=>localStorage.getItem(k),oldKey);assert.ok(old);
@@ -304,7 +304,7 @@ try{
   await ctx.close();base=root;console.log('PASS v29 → v31 → v29, original save and managers preserved');
  }
  if(process.env.WT_V28_FOLDER){
-  const ctx=await browser.newContext();const p=await ctx.newPage(),oldKey='warehouse_tycoon_dotv28',newKey='warehouse_tycoon_dotv31';
+  const ctx=await browser.newContext();const p=await ctx.newPage(),oldKey='warehouse_tycoon_dotv28',newKey='warehouse_tycoon_dotv32';
   base=process.env.WT_V28_FOLDER;await p.goto(url);await p.locator('#newBusiness').fill('Saved v28 company');
   await p.getByRole('button',{name:'Start playing'}).click();
   await p.evaluate(()=>{Object.assign(selectedSite(),{sections:4,racks:20,facilityDocks:2});save();});
@@ -322,7 +322,7 @@ try{
  if(legacy){
   const ctx=await browser.newContext();const p=await ctx.newPage();base=legacy;
   await p.goto(url);await p.locator('#newBusiness').fill('Migrating v25');await p.locator('#newSite').fill('Original warehouse');await p.getByRole('button',{name:'Start playing'}).click();
-  const v25key='warehouse_tycoon_dotv25', v31key='warehouse_tycoon_dotv31';
+  const v25key='warehouse_tycoon_dotv25', v31key='warehouse_tycoon_dotv32';
   const v25=await p.evaluate(k=>localStorage.getItem(k),v25key);assert.ok(v25);
   base=root;await p.goto(url+'?fresh=v28');await p.locator('#d27-home-title').waitFor();
   assert.equal((await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),v31key)).player.name,'Migrating v25');
@@ -331,7 +331,7 @@ try{
   await ctx.close();console.log('PASS v25 → v31 → v25, independent saves');
  }
  if(process.env.WT_V27_FOLDER){
-  const ctx=await browser.newContext();const p=await ctx.newPage(), oldKey='warehouse_tycoon_dotv27', newKey='warehouse_tycoon_dotv31';
+  const ctx=await browser.newContext();const p=await ctx.newPage(), oldKey='warehouse_tycoon_dotv27', newKey='warehouse_tycoon_dotv32';
   base=process.env.WT_V27_FOLDER;await p.goto(url);await p.locator('#newBusiness').fill('Saved v27 company');
   await p.getByRole('button',{name:'Start playing'}).click();
   const old=await p.evaluate(k=>localStorage.getItem(k),oldKey);assert.ok(old);

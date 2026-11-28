@@ -22,8 +22,8 @@ test('Home switches between the saved depot and UK map without touching the game
  const g=boot(compiler);setup(g);
  const before=g.run('JSON.stringify(state)');
  assert.match(g.u(),/Mercia DC/);
- g.run('d27Zoom()');assert.match(g.u(),/UK network/);assert.match(g.u(),/data-d27-region="north"/);
- g.run("d27Territory('mid',null)");assert.match(g.u(),/d21-yard-svg/);
+ g.run('d27Zoom()');assert.match(g.u(),/d32-map/);g.run('d27Zoom()');assert.match(g.u(),/UK network/);assert.match(g.u(),/data-d27-region="north"/);
+ g.run("d27Territory('mid',null)");assert.match(g.u(),/d32-map/);g.run('d32Inspect()');assert.match(g.u(),/d21-yard-svg/);
  assert.doesNotMatch(g.u(),/Business summary|Next decision/);
  assert.equal(g.run('JSON.stringify(state)'),before);
 });

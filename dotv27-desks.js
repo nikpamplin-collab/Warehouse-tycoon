@@ -6,10 +6,10 @@ const d27Info=(id,title,detail)=>{
  D27.info.set(id,{title,detail});
  return '<button class="d27-info" type="button" aria-label="About '+esc(title)+'" onclick="d27ShowInfo(this,\''+id+'\')"><span aria-hidden="true">i</span></button>';
 };
-function d27Modal(title,body,source,closeLabel='Close'){
+function d27Modal(title,body,source,closeLabel='Close',afterClose=''){
  D27.modalFocus=source;D27.modalOpen=true;
  dialog('<div class="d27-popup"><h2 id="d27-dialog-title" tabindex="-1">'+esc(title)+'</h2>'+body+
-   d27Button(closeLabel,'d27Close()',false,closeLabel==='Continue'?'d27-report-continue':'quiet')+'</div>');
+   d27Button(closeLabel,'d27Close();'+afterClose,false,closeLabel==='Continue'?'d27-report-continue':'quiet')+'</div>');
  const wrap=document.getElementById('dialog');
  wrap.querySelector?.('[role=dialog]')?.setAttribute('aria-labelledby','d27-dialog-title');
  document.getElementById('d27-dialog-title')?.focus({preventScroll:true});
@@ -82,7 +82,7 @@ function d27Report(results,progressNotes,skip){
  const list=items=>items.length?'<ul>'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p>None this month.</p>';
  const incidentCount=r.incidents?.length||0, missed=r.missed||0;
  const notes=state.events||[], urgent=notes.filter(x=>/^(STOCK SHORTAGE|CHALLENGE COMPLETE):/.test(x));
- const other=notes.filter(x=>!urgent.includes(x));
+ const other=notes.filter(x=>!urgent.includes(x)&&!/^(RIVAL EXPANSION|NEW ENTRANT|MARKET SHOCK):/.test(x));
  const tenders=regions.map(region=>{
   const items=results.filter(x=>x.region===region.id);return items.length?'<h3>'+esc(region.name)+'</h3>'+list(items.map(x=>x.text)):'';
  }).join('');
@@ -99,10 +99,10 @@ function d27Report(results,progressNotes,skip){
  const range=skip?'<p>'+num(skip.count)+' month'+(skip.count===1?'':'s')+' advanced. '+(skip.interrupted?'Stopped because something needs attention.':skip.next?'Stopped at the next decision.':'No interruption.')+'</p>':'';
  d27Modal(monthName(r.month)+' results','<div class="d27-report">'+range+tally+moves+exceptions+
   section('Profit details',why)+section('Moves and incidents',moveDetails)+section(changes?'Tenders, site changes and news':'Tenders and site changes',changeDetails)+'</div>',
-  document.querySelector('#metrics .advance'),'Continue');
+  document.querySelector('#metrics .advance'),'Continue',D32.news.length?'d32News(document.getElementById(&quot;metrics&quot;).lastElementChild)':'');
 }
 function d27Return(){
- D27.map=false;D27.region=null;
+ d32Reset();
  if(d21SceneOrigin){d21BackToScene();return;}
  if(!selectedSite()&&state.player.sites.length){openMapSite(0,'office');window.scrollTo?.({top:0,behavior:'instant'});return;}
  goFromNav('office');
@@ -110,31 +110,30 @@ function d27Return(){
 function d27Header(){
  const head=document.querySelector('header h1');head.textContent=tab==='office'?'Home':state.player.name;
  document.getElementById('headline').innerHTML=tab==='office'?'':d27Button('⌂ Return to Home','d27Return()',false,'quiet');
- document.getElementById('metrics').innerHTML=(tab==='office'?d27Button(D27.map?'＋ Back to warehouse':'− Zoom out to UK map','d27Zoom()',false,'quiet'):'')+
+ document.getElementById('metrics').innerHTML=(tab==='office'?d27Button(D32.site?'‹ Back to region':D27.region?'− Zoom out to UK map':D27.map?'＋ Back to warehouse':'− Zoom out to region','d27Zoom()',false,'quiet'):'')+
    d27Button(state.finished?'Bankrupt':'Complete month','d27Complete(this)',state.finished,'advance');
  const names=[['office','Home'],['warehouse','Ops Office'],['market','Bids'],['investment','Invest'],['history','Finances'],['rivals','Rivals'],['people','People']];
  document.getElementById('tabs').innerHTML=names.map(([k,v])=>'<button aria-current="'+(tab===k?'page':'false')+'" class="'+(tab===k?'active':'')+'" id="d17-nav-'+k+'" onclick="'+(k==='office'?'d27Return()':"goFromNav(\'"+k+"\')")+'"><span>'+v+'</span></button>').join('');
 }
 const D27_PINS=[['north',159,113,60,-9,133],['mid',177,185,62,-7,98],['south',218,242,54,7,99]];
-function d27Zoom(){D27.map=!D27.map;D27.region=null;render();document.getElementById(D27.map?'d27-map-mid':'d27-home-title')?.focus({preventScroll:true});}
-function d27Territory(id,source){
- const sites=owned(state.player,id), r=regionOf(id);D27.region=id;
- if(sites.length===1){d27HomeSite(state.player.sites.indexOf(sites[0]));return;}
- d27Modal(r.name,sites.length?sites.map(s=>d27Button(esc(s.name),'d27HomeSite('+state.player.sites.indexOf(s)+')')).join(''):
-  '<p>No warehouse in this territory.</p>'+d27Button('Open in Invest',"d27Close(false);pickRegion(\'"+id+"\');goFromNav(\'investment\')"),source);
-}
-function d27HomeSite(i){if(D27.modalOpen)d27Close(false);D27.map=false;D27.region=null;openMapSite(i,'office');document.getElementById('d27-home-title')?.focus({preventScroll:true});}
+function d27Zoom(){d32Zoom();}
+function d27Territory(id){d32Region(id);}
+function d27HomeSite(i){if(D27.modalOpen)d27Close(false);d32Reset();openMapSite(i,'office');document.getElementById('d27-home-title')?.focus({preventScroll:true});}
 function d27Map(s){
  const outline=D27_OUTLINE;
  const map='<svg viewBox="0 0 425 329" class="d27-map-svg" aria-label="UK warehouse territories"><path d="'+outline+'" fill="#a6c6a7" stroke="#4f7961" stroke-width="2"/>'+
  D27_PINS.map(([id,x,y,dx,dy,w])=>{
-  const label=regionOf(id).name,n=owned(state.player,id).length;
+  const label=regionOf(id).name,n=d32Sites(id).length;
   return '<g role="button" tabindex="0" id="d27-map-'+id+'" aria-label="'+esc(label)+': '+n+' warehouses" data-d27-region="'+id+'"><path d="M'+x+' '+y+'l'+dx+' '+dy+'" stroke="#266454" stroke-width="2"/><circle cx="'+x+'" cy="'+y+'" r="9" fill="'+(n?'#166558':'#677a73')+'" stroke="white" stroke-width="2"/><rect x="'+(x+dx)+'" y="'+(y+dy-15)+'" width="'+w+'" height="32" rx="8" fill="#f8fff6" stroke="#276557" stroke-width="1.5"/><text x="'+(x+dx+w/2)+'" y="'+(y+dy+6)+'" text-anchor="middle">'+esc(label)+'</text></g>';
  }).join('')+'</svg>';
  return '<section class="d27-home d27-map"><h2 id="d27-home-title" tabindex="-1">UK network</h2>'+map+'</section>';
 }
 function d27Home(){
  const s=selectedSite()||state.player.sites[0];
+ if(D27.region){
+  const e=D32.site&&d32Sites(D27.region).find(e=>e.key===D32.site&&!e.own);
+  return e?d32RivalView(e):d32RegionView();
+ }
  if(D27.map||!s)return d27Map(s);
  return '<section class="d27-home"><h2 id="d27-home-title" tabindex="-1">'+esc(s.name)+'</h2>'+
    d27Button(visualSceneMotion?'Pause motion':'Resume motion','visualSceneMotion=!visualSceneMotion;render()',false,'d27-motion')+
@@ -326,7 +325,7 @@ function d27Rivals(){
  metric('Pallet spaces booked',c=>num(total(c,occupancy))+' / '+num(total(c,siteSpace)))+
  metric('Last month’s profit',c=>c.last?money(c.last.profit):'No results yet')+
  metric('Cash',c=>cash(c))+'</tbody></table>';
- return '<div class="d27-title"><h2 id="d17-screen-title" tabindex="-1">Rivals</h2></div>'+d27Panel('<h3>Compare operators</h3>'+table,'','d27-compare')+
+ return '<div class="d27-title"><h2 id="d17-screen-title" tabindex="-1">Rivals</h2></div>'+d32PublicRivals()+d27Panel('<h3>Compare operators</h3>'+table,'','d27-compare')+
   '<details class="d27-more"><summary>All operators &amp; investments</summary>'+d23PublicRivals()+rivalsView()+'</details>';
 }
 function d27Render(){
