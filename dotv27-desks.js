@@ -111,7 +111,7 @@ function d27Return(){
 function d27Header(){
  const head=document.querySelector('header h1');head.textContent=tab==='office'?'Home':state.player.name;
  document.getElementById('headline').innerHTML=tab==='office'?'':d27Button('⌂ Return to Home','d27Return()',false,'quiet');
- document.getElementById('metrics').innerHTML=(tab==='office'?d27Button(D32.site?'‹ Back to region':D27.region?'− Zoom out to UK map':D27.map?'＋ Back to warehouse':'− Zoom out to region','d27Zoom()',false,'quiet'):'')+
+ document.getElementById('metrics').innerHTML=(tab==='office'?d27Button(D32.site?'‹ Back to region':D27.region?'− UK map':D27.map?'＋ Back to warehouse':'− Zoom out to region','d27Zoom()',false,'quiet').replace('<button ',D27.region&&!D32.site?'<button aria-label="− Zoom out to UK map" ':'<button '):'')+
    '<button type="button" class="d27-button quiet d39-reputation" aria-label="Customer reputation: '+num(state.player.rep)+' out of 10" onclick="d39Reputation(this)"><span aria-hidden="true">'+face(state.player.rep)+'</span></button>'+
    d27Button(state.finished?'Bankrupt':'Complete month','d27Complete(this)',state.finished,'advance');
  const names=[['office','Home'],['warehouse','Ops Office'],['market','Bids'],['investment','Invest'],['history','Finances'],['rivals','Rivals'],['people','People']];

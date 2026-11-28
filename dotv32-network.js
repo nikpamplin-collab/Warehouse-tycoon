@@ -29,79 +29,175 @@ function d32News(source){
  if(!D32.news.length||state.finished)return;
  d27Modal(monthName(state.month)+' market news','<ul class="d32-news">'+D32.news.map(n=>'<li>'+esc(n.text)+'</li>').join('')+'</ul>',source);
 }
-function d32Shape(x,y,w,d,z=0){
- return [[x,y-z],[x+w,y-z],[x+w+d*.46,y-d*.66-z],[x+d*.46,y-d*.66-z]];
-}
 function d32Polygon(points,fill,stroke='none'){
  return '<polygon points="'+points.map(p=>p.join(',')).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-linejoin="round"/>';
 }
 function d32Path(d,color,w,dash=''){
  return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
 }
-function d32Shed(e,x,y,i,tile=35){
- const {s,colour,own,c,build}=e, sections=build?0:d32Area(s)/25000, project=build||d32Works(s), col=d32Cell(sections+(project?0:-1))[0]+1, rows=sections>2?2:1, depth=tile, h=15;
- const roof=(a,b,color,stroke)=>d32Polygon(d32Shape(a,b,tile,depth,h),color,stroke);
- const cell=j=>{const [column,row]=d32Cell(j);return [x+column*tile+row*depth*.46,y-row*depth*.66];};
- const frontage=(Math.max(0,...Array.from({length:sections},(_,i)=>d32Cell(i)[0]))+1)*tile;
- let art=d32Polygon(d32Shape(x-10,y+37,frontage+22,59),'#8d9b92','#abb7a5');
- art+=d32Polygon(d32Shape(x-14,y+39,frontage+25,55),'#566663');
- for(let j=sections-1;j>=0;j--){
-  const [a,b]=cell(j),[p,q,r,t]=d32Shape(a,b,tile,depth);
-  art+=d32Polygon([q,r,[r[0],r[1]-h],[q[0],q[1]-h]],'#344750','#43595d');
-  art+=d32Polygon([p,q,[q[0],q[1]-h],[p[0],p[1]-h]],'#58666a','#4d5f62');
-  art+=roof(a,b,'url(#d32-roof)','#53656a');
-  for(let k=4;k<tile;k+=4)art+=d32Path('M'+(a+k)+' '+(b-h)+'l'+(depth*.46)+' '+(-depth*.66),'#b1c0be',.28);
-  art+=d32Path('M'+a+' '+(b-h)+'h'+tile,colour,2.4);
-  art+=d32Polygon(d32Shape(a+8,b-7,13,7,h+.2),'#9eabb1','#5f737c');
- }
- if(project){
-  const [a,b]=cell(sections), outline=d32Shape(a,b,tile,depth);
-  art+=d32Polygon(outline,'#b89c6d','#715738');
-  art+=d32Path('M'+outline.map(p=>p.join(' ')).join('L')+'Z','#ffce78',2,'4 3');
-  if(project.remaining<=4)for(const [cx,cy] of outline)art+=d32Path('M'+cx+' '+cy+'v-15','#626664',1.7);
-  if(project.remaining<=3)art+=d32Path('M'+d32Shape(a,b,tile,depth,15).map(p=>p.join(' ')).join('L')+'Z','#626664',2);
-  art+='<g transform="translate('+(a+tile*.78)+' '+(b-4)+')"><ellipse cx="0" cy="3" rx="7" ry="3" fill="#786341"/><path d="M-3 0v-47h6v47m-6-9 6-9-6-9 6-9-6-9m-26-1h49m-49 0 26-8 23 8m-39 0v14h4" fill="none" stroke="#ffcd64" stroke-width="2" stroke-linejoin="round"/><circle cy="-48" r="2.5" fill="#fff5ce"/></g>';
- }
- const doors=build?0:DOT17Facilities.doorCount(s);
- for(let j=0;j<doors;j++){
-  const a=x+5+(j+.4)*(frontage-9)/doors, w=Math.min(9,(frontage-9)/doors*.69);
-  art+='<rect x="'+a+'" y="'+(y-11)+'" width="'+w+'" height="11" rx="1" fill="#19252b" stroke="#a2b2a6" stroke-width=".6"/>';
-  art+=d32Path('M'+a+' '+(y+3)+'l-9 14','#eeca79',.8);
-  if(j===0&&(own?dot19TruckCount(s,state.month)>0:contracts(s).length>0)){
-   art+=d32Polygon(d32Shape(a-10,y+21,8,21,3),'#e6e8db','#485b5e');
-   art+=d32Polygon(d32Shape(a-12,y+24,8,6,2),colour,'#455961');
-  }
- }
- const label=build?'Your worksite':own?'Your depot':c.name, short=label.length>16?label.slice(0,14)+'…':label;
- const cy=y-(rows-1)*depth*.66-h-41, tx=x+Math.max(26,frontage/2);
- const lw=Math.max(58,Math.min(115,short.length*6.4+14));
- return '<g data-d32-pin="'+i+'" data-footprint="'+d32Area(s)+'" data-construction="'+(build?'new-site':project?'expansion':'none')+'" role="button" tabindex="0" aria-label="'+esc(label+': '+s.name+', '+num(d32Area(s))+' square feet'+(build?', under construction, '+build.remaining+' months remaining':project?', expansion underway':''))+'" aria-pressed="'+(D32.selected===e.key)+'" onclick="d32Select('+i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();d32Select('+i+')}">'+
- '<rect x="'+(x-12)+'" y="'+(cy-2)+'" width="'+(col*tile+42)+'" height="'+(y+37-cy)+'" fill="transparent"/>'+
- art+d32Path('M'+tx+' '+(cy+21)+'v13',colour,1.7)+'<rect x="'+(tx-lw/2)+'" y="'+cy+'" width="'+lw+'" height="22" rx="5" fill="#182431" stroke="'+colour+'"/><text x="'+tx+'" y="'+(cy+15)+'" text-anchor="middle" fill="'+colour+'" font-size="11" font-weight="750">'+esc(short)+'</text></g>';
+// Regional diorama. Shared projection, tile dimensions, and lighting for every depot.
+const d32Pt=(x,y,u,v,z=0)=>[+(x+u+v*.62).toFixed(2),+(y+u*.10-v*.62-z).toFixed(2)];
+const d32Line=(pts,c,w,dash='')=>d32Path('M'+pts.map(p=>p.join(' ')).join('L'),c,w,dash);
+function d32Block(p,u,v,w,d,z,h,roof,front,side,edge='none'){
+ const quad=(h)=>[p(u,v,h),p(u+w,v,h),p(u+w,v+d,h),p(u,v+d,h)];
+ const [a,b,c]=quad(z),[A,B,C,D]=quad(z+h);
+ return d32Polygon([a,b,B,A],front,edge)+d32Polygon([b,c,C,B],side,edge)+d32Polygon([A,B,C,D],roof,edge);
 }
-// Seeded decorative geography lives apart from site size and simulation.
-function d32Art(list,region){
- const max=Math.max(1,...list.map(e=>Math.max(...Array.from({length:d32Area(e.s)/25000+!!d32Works(e.s)},(_,i)=>d32Cell(i)[0]))+1));
- const pitch=144+Math.min(3,max)*13, width=Math.max(386,198+max*84), rows=Math.max(2,Math.ceil(list.length/2)), height=rows*pitch+22;
- const arterial=width*.50, xRight=width*.57;
- let n=region==='mid'?731:region==='north'?314:942;
- const rnd=()=>((n=Math.imul(1664525,n)+1013904223|0)>>>0)/4294967296;
- const poly=(x,y,w,h)=>[[x,y+14],[x+w-8,y],[x+w,y+h-12],[x+9,y+h]];
- const fields=Array.from({length:rows*6},(_,i)=>{
-  const col=i%3, row=Math.floor(i/3), x=col*width/3-7+rnd()*9,y=row*height/(rows*2)-5, w=width/3-8,h=height/(rows*2)-8;
-  const area=poly(x,y,w,h);
-  return d32Polygon(area,['#8b9d6f','#a3a673','#99a879','#74926c'][i%4],'#5e7e58')+d32Polygon(area,'url(#d32-lines)');
- }).join('');
- const axis=y=>Math.round(arterial+25*Math.sin(y/58));
- const road='M'+Array.from({length:Math.ceil(height/7)+2},(_,i)=>axis(i*7)+' '+i*7).join('L');
- const placements=list.map((e,i)=>({e,i,x:i%2?xRight:30,y:Math.max(113,76+Math.min(3,max)*17)+Math.floor(i/2)*pitch+(i%2?22:0)}));
- const branches=placements.map(({x,y,i})=>{const j=Math.round((y+(i%2?-2:31))/7)*7;
-  const a=x+19,b=y+33;
-  return 'M'+a+' '+b+'Q'+(i%2?a-54:a+63)+' '+(b+14)+' '+axis(j)+' '+j;
+function d32Truck(){
+ return '<g><ellipse cx="-1" cy="2" rx="15" ry="5" fill="#1a211c" opacity=".45"/>'+
+ '<rect x="-15" y="-4" width="29" height="9" rx="2" fill="#262b29"/>'+
+ '<path d="M-15-6h20v8h-20z" fill="#a09e8a"/><path d="M-15-6h20v5h-20z" fill="#eeece1"/>'+
+ '<path d="M6-5h5l4 3v4H6z" fill="currentColor"/><path d="M10-4h2l2 2h-4z" fill="#526167"/>'+
+ '<path d="M-11 4h3m2 0h3m14 0h3" stroke="#191c1b" stroke-width="2"/></g>';
+}
+function d32Crane(p,u,v){
+ const [x,y]=p(u,v);
+ return '<g data-regional-crane="" transform="translate('+x+' '+y+')"><ellipse cx="-3" cy="1" rx="9" ry="4" fill="#443b2b" opacity=".6"/>'+
+ '<path d="M-5 1h11v-4H-5z" fill="#72716a"/><path d="M-2-3v-59h5v59M-2-9l5-6-5-6 5-6-5-6 5-6-5-6 5-6-5-6m-42 3 62-13m-62 13 62-8m-62 8L0-70l17 3M0-70v8" fill="none" stroke="#ffc457" stroke-width="1.5"/>'+
+ '<path d="M-26-55v19h4m39-28v6h5v-7" fill="none" stroke="#8b661e" stroke-width="1.5"/><circle cy="-70" r="1.4" fill="#ffefba"/></g>';
+}
+function d32Estate(e){
+ const sections=e.build?0:d32Area(e.s)/25000, project=e.build||d32Works(e.s);
+ const count=sections+(project?1:0);
+ const cells=Array.from({length:count},(_,j)=>d32Cell(j));
+ return {sections,project,cells,wide:(1+Math.max(0,...cells.map(p=>p[0])))*59,
+  deep:(1+Math.max(0,...cells.map(p=>p[1])))*52};
+}
+// Local scenery has no bearing on site stats. Its muted tones keep operator colours legible.
+function d32Tree(x,y,scale=1){
+ return '<g transform="translate('+x+' '+y+') scale('+scale+')"><ellipse cx="-2" cy="1" rx="7" ry="3.8" fill="#29341f" opacity=".55"/><path d="M0 1v-7" stroke="#695b40" stroke-width="1.2"/><path d="M-6-6q-2-5 2-7 1-4 5-3 4 0 4 4 4 0 3 5-1 4-6 4-5 1-8-3z" fill="#506433"/><path d="M-4-10q0-4 5-5 3 0 4 2l-3 2-2 3z" fill="#8a9250"/><path d="M-5-7l3-2 4 2-2 3z" fill="#687a3b"/></g>';
+}
+function d32Hamlet(x,y){
+ const p=(u,v,z)=>d32Pt(x,y,u,v,z);
+ let art=d32Polygon([p(-7,-8),p(31,-8),p(31,23),p(-7,23)],'#8a8554','#6e7043');
+ art+=d32Block(p,2,1,24,15,0,8,'#737264','#b9a783','#8f886d','#585b49');
+ art+=d32Polygon([p(2,1,8),p(26,1,8),p(26,9,14),p(2,9,14)],'#65635d','#474a41');
+ art+=d32Polygon([p(26,1,8),p(26,16,8),p(26,9,14)],'#8f8269','#595b48');
+ art+=d32Block(p,21,9,3,3,12,6,'#beb48c','#9b866a','#81745a');
+ for(const u of [5,11,20])art+=d32Polygon([p(u,1,3),p(u+2.8,1,3),p(u+2.8,1,6),p(u,1,6)],'#5e614e');
+ return '<g aria-hidden="true">'+art+d32Tree(x-8,y+2,.92)+d32Tree(x+32,y-13,.69)+'</g>';
+}
+function d32Shed(e,x,y,i,ext){
+ const {s,colour,own,c,build}=e, {sections,project,cells,wide,deep}=ext;
+ const p=(u,v,z)=>d32Pt(x,y,u,v,z);
+ const quad=(u,v,w,d,z=0)=>[p(u,v,z),p(u+w,v,z),p(u+w,v+d,z),p(u,v+d,z)];
+ const line=(coords,stroke,w,dash)=>d32Line(coords.map(a=>p(...a)),stroke,w,dash);
+ const h=20;
+ let art='<g aria-hidden="true">'+d32Polygon(quad(-11,-47,wide+22,deep+53),'#485734','#3c482e');
+ art+=d32Polygon(quad(-9,-44,wide+18,deep+48),'url(#regional-yard)','#b7ad88');
+ art+=d32Polygon(quad(-9,-44,wide+18,deep+48),'url(#regional-grit)');
+ for(let j=0;j<wide/10;j++){
+  const a=j*10;
+  art+=line([[a,-39],[a,-29]],'#ccc5a9',.54);
+ }
+ art+=line([[0,-39],[wide-3,-39]],'#ccc5a9',.53);
+ // Verge opposite the entrance: a visual boundary without blocking the drive.
+ for(const [u,v,scale] of [[-11,-32,.73],[-11,-22,.61],[wide+10,-19,.78],[wide+10,-8,.67]]){
+  const [a,b]=p(u,v);art+=d32Tree(a,b,scale);
+ }
+ // Paint back-to-front, so the front face of a rear tile never shows through the near tile.
+ const order=cells.map(([u,v],j)=>({u:u*59,v:v*52,j})).sort((a,b)=>b.v-a.v||a.u-b.u);
+ let crane='';
+ for(const {u,v,j} of order){
+  art+=d32Polygon(quad(u-7,v+4,62,54),'#2b302b');
+  if(j===sections&&project){
+   const stage=project.remaining<=2?'fitting':project.remaining<=4?'steel':'groundworks';
+   art+='<g data-regional-work-stage="'+stage+'">'+d32Polygon(quad(u,v,59,52),'url(#regional-dirt)','#a68d58');
+   for(let k=5;k<54;k+=9) art+=line([[u+k,v+2],[u+k,v+49]],'#d1b483',.75);
+   art+=line([[u,v],[u+59,v],[u+59,v+52],[u,v+52],[u,v]],'#ed944b',1.5,'3 1');
+   if(stage!=='groundworks'){
+    for(let k=1;k<=58;k+=19)for(const depth of [2,50])art+=line([[u+k,v+depth],[u+k,v+depth,h]],'#6f7471',2);
+    for(let k=1;k<=58;k+=19)art+=line([[u+k,v+2,h],[u+k,v+50,h]],'#a7a6a0',1.7);
+    art+=line([[u+1,v+2,h],[u+58,v+2,h],[u+58,v+50,h],[u+1,v+50,h]],'#a7a6a0',1.7);
+    if(stage==='fitting')art+=d32Polygon(quad(u+2,v+17,37,33,h),'url(#regional-roof)','#a9ada3');
+   }
+   for(const a of [5,27,45])art+=d32Block(p,u+a,v+5,8,5,0,2,'#b6aa91','#897a62','#605849');
+   crane=d32Crane(p,u+46,v+28);
+   art+='</g>';continue;
+  }
+  art+='<g data-regional-floor-tile="">'+d32Block(p,u,v,59,52,0,h,'url(#regional-roof)','url(#regional-front)','#3d494b','#414b4a');
+  art+=d32Polygon(quad(u,v,59,52,h+.1),'url(#regional-grit)');
+  for(let k=2;k<59;k+=3)art+=line([[u+k,v,h],[u+k,v+52,h]],'#bfc6c3',.32);
+  for(let k=2;k<59;k+=2.7)art+=line([[u+k,v,1],[u+k,v,h]],'#a7aea3',.21);
+  for(let k=3;k<52;k+=3)art+=line([[u+59,v+k,1],[u+59,v+k,h]],'#858f89',.25);
+  for(const k of [9,35])for(const l of [10,32]){
+   art+=d32Block(p,u+k,v+l,11,7,h+.1,.65,'#a2aea9','#737a76','#666e6b','#727d79');
+   art+=line([[u+k+2,v+l+3,h+1],[u+k+9,v+l+3,h+1]],'#bdc3b8',.47);
+  }
+  art+=line([[u,v+52,h],[u+59,v+52,h],[u+59,v,h],[u,v,h]],colour,1.9);
+  if(!cells.some(([q,r],idx)=>idx<sections&&q*59===u+59&&r*52===v)){
+   for(const k of [7,16,25,34,43])art+=d32Polygon([p(u+59,v+k,4),p(u+59,v+k+5,4),p(u+59,v+k+5,10),p(u+59,v+k,10)],'#c8ad71','#71674e');
+  }
+  art+='</g>';
+ }
+ const frontWidth=sections?(1+Math.max(...cells.slice(0,sections).map(p=>p[0])))*59:0;
+ const doors=build?0:DOT17Facilities.doorCount(s);
+ const active=!build&&(own?dot19TruckCount(s,state.month)>0:contracts(s).length>0);
+ for(let j=0;j<doors;j++){
+  const spacing=(frontWidth-14)/doors, a=7+(j+.5)*spacing, w=Math.min(12,spacing*.72);
+  const frame=(l,r,top)=>[p(a-l,0,0),p(a+r,0,0),p(a+r,0,top),p(a-l,0,top)];
+  art+=d32Polygon(frame(w*.5+1,w*.5+1,12),'#202723','#a48347')+d32Polygon(frame(w*.5,w*.5,10),'url(#regional-shutter)');
+  for(const z of [2,4,6,8])art+=line([[a-w/2,0,z],[a+w/2,0,z]],'#a7a69c',.29);
+  art+=line([[a-w/2-1.8,-1],[a-w/2-1.8,-24]],'#e0b959',.57)+line([[a+w/2+1.8,-1],[a+w/2+1.8,-24]],'#e0b959',.57);
+  const [lx,ly]=p(a,-.5,14);
+  art+='<circle cx="'+lx+'" cy="'+ly+'" r="4" fill="url(#regional-lamp)"/><circle cx="'+lx+'" cy="'+ly+'" r="1.1" fill="#ffe6a6"/>';
+  if(active&&j===0){const pt=p(a,-13);art+='<g transform="translate('+pt.join(' ')+') rotate(123) scale(.73)" color="'+colour+'">'+d32Truck()+'</g>';}
+ }
+ const [tx,ty]=p((frontWidth||wide)/2,deep,h+25);
+ const name=build?'Your worksite':own?'Your depot':c.name;
+ const short=name.length>18?name.slice(0,16)+'…':name, lw=Math.max(84,short.length*7.65+14);
+
+ return '<g data-d32-pin="'+i+'" data-footprint="'+d32Area(s)+'" data-construction="'+(build?'new-site':project?'expansion':'none')+'" role="button" tabindex="0" aria-label="'+esc(name+': '+s.name+', '+num(d32Area(s))+' square feet'+(project?', '+(build?'under construction':'extension underway')+', '+project.remaining+' months remaining':''))+'" aria-pressed="'+(D32.selected===e.key)+'" onclick="d32Select('+i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();d32Select('+i+')}">'+
+ '<rect x="'+(tx-lw/2-4)+'" y="'+(ty-20)+'" width="'+(lw+8)+'" height="50" fill="transparent"/>'+art+crane+d32Path('M'+tx+' '+(ty+5)+'v10',colour,1.25)+
+ '<rect class="d32-pin-plate" x="'+(tx-lw/2)+'" y="'+(ty-15)+'" width="'+lw+'" height="24" rx="6" fill="#182431" stroke="'+colour+'"/><text x="'+tx+'" y="'+ty+'" text-anchor="middle" fill="#fff8e7" font-size="14" font-weight="730">'+esc(short)+'</text></g></g>';
+}
+function d32Layout(list){
+ const estates=list.map(d32Estate);
+ const lefts=[3,1,0,2], threes=[3,1,0], twos=[1,0];
+ const order=list.length>=4?[...lefts,...list.slice(4).map((_,i)=>i+4)]:list.length===3?threes:list.length===2?twos:[1];
+ const span=e=>e.wide+e.deep*.62;
+ const left=Math.max(102,...estates.filter((_,i)=>order[i]%2===1).map(span));
+ const right=Math.max(103,...estates.filter((_,i)=>order[i]%2===0).map(span));
+ const middle=left+88, width=Math.ceil(left+right+184);
+ const rows=Math.max(2,Math.ceil(list.length/2)), height=rows*231+77;
+ const places=list.map((e,i)=>{
+  const j=order[i], right=j%2===0, rank=Math.floor(j/2), ext=estates[i];
+  const y=155+rank*219+(right?0:99)+Math.max(0,ext.deep-104)*.62;
+  return {e,i,right,x:right?middle+48:middle-38-span(ext),y,ext};
  });
- const rd=[road,...branches];
- const roads=rd.map((d,i)=>d32Path(d,'#60735b',i?13:22)+d32Path(d,'#c5ccbd',i?10:18)+d32Path(d,'#46575b',i?8:15)+d32Path(d,'#d4d8c2',.65,'5 5')).join('');
- return '<svg class="d32-map" viewBox="0 0 '+width+' '+height+'" aria-label="Schematic regional road network"><defs><linearGradient id="d32-grass" x2=".9" y2="1"><stop stop-color="#a5b78c"/><stop offset="1" stop-color="#738f70"/></linearGradient><linearGradient id="d32-roof" x2=".2" y2="1"><stop stop-color="#8b9ca4"/><stop offset="1" stop-color="#657b86"/></linearGradient><pattern id="d32-lines" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(31)"><path d="M0 0v6" stroke="#d6c996" stroke-opacity=".28" stroke-width="2"/></pattern></defs><rect width="'+width+'" height="'+height+'" fill="url(#d32-grass)"/>'+fields+'<image href="dotv32-fields.webp?release=DOTv32" width="'+width+'" height="'+height+'" preserveAspectRatio="xMidYMid slice" opacity=".87" aria-hidden="true"/>'+roads+placements.map(p=>d32Shed(p.e,p.x,p.y,p.i)).join('')+'</svg>';
+
+ return {width,height,middle,places};
+}
+function d32Art(list,region){
+ const {width,height,middle,places}=d32Layout(list);
+ const phase=region==='north'?.6:region==='south'?2.5:1.4;
+ const axis=y=>+(middle+34*Math.sin(y/74+phase)+19*Math.sin(y/109+.4)).toFixed(1);
+ const road='M'+Array.from({length:Math.ceil(height/6)+1},(_,i)=>axis(i*6)+' '+i*6).join('L');
+ const crossY=height-43, cross='M-10 '+(height-22)+'C'+(middle-105)+' '+(height-7)+' '+(middle-75)+' '+(height-54)+' '+axis(crossY)+' '+crossY+'S'+(width-63)+' '+(height-23)+' '+(width+15)+' '+(height-104);
+ const branches=places.map(({i,x,y,right,ext})=>{
+  const pt=d32Pt(x,y,right?9:ext.wide-6,-40), join=Math.round(pt[1]+(right?32:12)), end=[axis(join),join], dir=right?-1:1;
+  return [i,'M'+pt.join(' ')+'C'+(pt[0]+dir*5)+' '+(pt[1]+23)+' '+(end[0]-dir*28)+' '+(join+3)+' '+end.join(' ')];
+ });
+ // Paint all road beds before line markings, so branches visually merge into the same asphalt.
+ const lanes=[[null,road,21],[null,cross,16],...branches.map(([i,d])=>[i,d,11])];
+ const roads=lanes.map(([i,d,w])=>'<g'+(i==null?'':' data-regional-drive="'+i+'"')+'>'+d32Path(d,'#41452f',w+4)+d32Path(d,'#bdb69a',w+1.8)+'</g>').join('')+
+  lanes.map(([,d,w])=>d32Path(d,'url(#regional-road)',w)).join('')+
+  d32Path(road,'#e4dac2',.71,'5 4')+d32Path(cross,'#e4dac2',.55,'4 4');
+ const traffic=places.length?'<g color="#df9b7e" transform="translate('+axis(height*.42)+' '+height*.42+') rotate(93)">'+d32Truck()+'</g><g color="#d2dcdf" transform="translate('+axis(height*.78)+' '+height*.78+') rotate(-68) scale(.85)">'+d32Truck()+'</g>':'';
+ const panels=Math.max(1,Math.round(height/540));
+ const backdrop=Array.from({length:panels},(_,i)=>'<image href="dotv32-fields.webp?release=DOTv32" x="0" y="'+i*height/panels+'" width="'+width+'" height="'+(height/panels+1)+'" preserveAspectRatio="xMidYMid slice" aria-hidden="true"/>').join('');
+ return '<svg class="d32-map" viewBox="0 0 '+width+' '+height+'" aria-label="Schematic regional road network"><defs>'+
+  '<linearGradient id="regional-roof" x1="0" y1="0" x2="70%" y2="100%"><stop stop-color="#65747a"/><stop offset="1" stop-color="#47545b"/></linearGradient>'+
+  '<linearGradient id="regional-front" x2="0" y2="100%"><stop stop-color="#566163"/><stop offset="1" stop-color="#434a47"/></linearGradient>'+
+  '<linearGradient id="regional-shutter" x2="0" y2="100%"><stop stop-color="#393b33"/><stop offset="1" stop-color="#67675a"/></linearGradient>'+
+  '<linearGradient id="regional-yard" x2="55%" y2="100%"><stop stop-color="#978e79"/><stop offset="1" stop-color="#747161"/></linearGradient>'+
+  '<linearGradient id="regional-dirt" x2="55%" y2="100%"><stop stop-color="#bba576"/><stop offset="1" stop-color="#93774f"/></linearGradient>'+
+  '<linearGradient id="regional-road"><stop stop-color="#5d605c"/><stop offset=".46" stop-color="#575954"/><stop offset="1" stop-color="#676962"/></linearGradient>'+
+  '<radialGradient id="regional-lamp"><stop stop-color="#ffe4a1" stop-opacity=".9"/><stop offset="1" stop-color="#ffc567" stop-opacity="0"/></radialGradient>'+
+  '<pattern id="regional-grit" width="10" height="8" patternUnits="userSpaceOnUse"><path d="M1 1h.4m4 2h.5m3 3h.3m-6 1h.7" stroke="#ebe0c2" stroke-width=".45" opacity=".35"/><path d="M5 0h.3M2 4h.6m5 3h.5" stroke="#34362c" stroke-width=".45" opacity=".4"/></pattern>'+
+  '</defs><rect width="'+width+'" height="'+height+'" fill="#87905c"/>'+backdrop+roads+traffic+
+  (places.length?d32Hamlet(24,70)+d32Hamlet(width-75,height-79):'')+
+  [...places].sort((a,b)=>a.y-b.y||a.x-b.x).map(({e,x,y,i,ext})=>d32Shed(e,x,y,i,ext)).join('')+'</svg>';
 }
 function d32Transition(next,out,focus,anchor='50% 50%'){
  const old=document.querySelector('.d32-stage,.d27-home .d21-yard-svg,.d27-map-svg');
@@ -149,8 +245,10 @@ function d32Inspect(){
  const e=d32RegionSites(D27.region).find(e=>e.key===D32.selected);if(!e)return;
  if(e.build){d32Reset();pickRegion(e.build.region);goFromNav('investment');return;}
  if(e.own){d32Transition(()=>{selectedSiteId=e.s.id;selected=e.s.region;d32Reset();},false,'#d27-home-title');return;}
- const idx=d32Sites(D27.region).findIndex(entry=>entry.key===e.key);
- d32Transition(()=>{D32.site=e.key;D32.detailPan=0;},false,'#d27-home-title',idx%2?'73% 50%':'24% 50%');
+ const {width,height,places}=d32Layout(d32RegionSites(D27.region));
+ const p=places.find(p=>p.e.key===e.key);
+ const anchor=p?Math.round((p.x+p.ext.wide*.5)/width*100)+'% '+Math.round(p.y/height*100)+'%':'50% 50%';
+ d32Transition(()=>{D32.site=e.key;D32.detailPan=0;},false,'#d27-home-title',anchor);
 }
 function d32RegionView(){
  const list=d32RegionSites(D27.region), entry=list.find(e=>e.key===D32.selected)||list[0], region=regionOf(D27.region);

@@ -32,3 +32,9 @@ body[data-d27=office] .d27-home.d32-home{padding-bottom:calc(56px + env(safe-are
 body[data-d27=office] .d32-art{width:calc(100% - 1.4rem);margin-inline:auto;max-width:760px}
 body[data-d27=office] .d32-selection :is(button,a),.d32-map [data-d32-pin]{scroll-margin-block:75px}
 @media(orientation:landscape) and (max-height:500px){.d32-map{max-height:58vh}}
+/* Keep the diorama readable on phones without stacking another navigation level. */
+.d32-map {max-height:min(76svh,800px)}
+.d32-map .d32-pin-plate {stroke-width:1.1}
+.d32-map [data-d32-pin][aria-pressed=true] .d32-pin-plate {stroke-width:2;fill:#15232c}
+.d32-map [data-d32-pin]:focus-visible .d32-pin-plate {stroke:#fff6c9;stroke-width:2}
+@media(orientation:landscape) and (max-height:500px){.d32-map{max-height:58vh}}
