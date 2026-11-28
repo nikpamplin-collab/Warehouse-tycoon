@@ -9,7 +9,7 @@
   const operatingKeys = ['rent', 'labour', 'hs', 'incidentCost', 'overflowCost', 'management'];
   const total = (record, keys) => keys.every(k => finite(record?.[k])) ? keys.reduce((sum, k) => sum + record[k], 0) : undefined;
   const revenue = r => total(r, ['storage', 'handling']);
-  const operating = r => { const base=total(r,operatingKeys);return finite(base)?base+(r.facilityCost||0)+(r.mheCost||0)+(r.stockControlCost||0)+(r.stockFines||0):undefined; };
+  const operating = r => { const base=total(r,operatingKeys);return finite(base)?base+(r.facilityCost||0)+(r.mheCost||0)+(r.stockControlCost||0)+(r.stockFines||0)+(r.missedMoveCharge||0):undefined; };
   const titleOf = r => r?.label || (finite(r?.month) ? 'Month ' + r.month : 'Completed month');
   function ordered(vm) {
     const records = Array.isArray(vm.history) ? vm.history.filter(r => r && typeof r === 'object') : [];
@@ -140,7 +140,7 @@
       ${last ? `<p class="d16-note">Completed month: <b>${safe(titleOf(last))}</b></p>
       <dl class="d16-stats">${stat('Revenue from customer work',revenue(last),movement(revenue(last),revenue(previous)))}${stat('Profit / loss after interest',last.profit,movement(last.profit,previous?.profit),last.profit < 0?'bad':'')}${stat('Cash now',vm.cash,'',vm.cash < 0?'bad':'')}</dl>
       <div class="d16-breakdown"><dl><div><dt>Running costs</dt><dd>${money(operating(last))}${movement(operating(last),operating(previous),true)}</dd></div>
-      ${finite(last.mheCost) ? financeRow('Equipment leases',last.mheCost)+financeRow('Stock control management',last.stockControlCost)+financeRow('Stock shortage charges',last.stockFines) : ''}${financeRow('Interest charged',last.interest)}${financeRow('Loan amount repaid, excluding interest',last.principal)}${financeRow('Cash at month-end',last.cash)}</dl>
+      ${finite(last.mheCost) ? financeRow('Equipment leases',last.mheCost)+financeRow('Stock control management',last.stockControlCost)+financeRow('Stock shortage charges',last.stockFines) : ''}${finite(last.missedMoveCharge)&&last.missedMoveCharge?financeRow('Missed pallet move charge',last.missedMoveCharge):''}${financeRow('Interest charged',last.interest)}${financeRow('Loan amount repaid, excluding interest',last.principal)}${financeRow('Cash at month-end',last.cash)}</dl>
       <p class="d16-note">Running costs include warehouse overhead, labour, safety, incidents, overflow, inspections, management, equipment leases and stock control costs. Interest affects profit; loan repayments excluding interest affect cash only. Current cash can change after the monthly close.</p>
       </div>${chartPair(trend)}${historyTable(trend)}` : `<dl class="d16-stats">${stat('Cash now',vm.cash,'',vm.cash < 0?'bad':'')}</dl><p class="d16-note">Complete the first month to compare trading revenue, profit and costs.</p>`}
       <div class="d16-investment"><h3>Investment projects</h3>${hasOpen ? `<dl>${financeRow('Total cost of work still in progress',open.cost)}</dl><p class="d16-note">${open.count} open ${open.count === 1 ? 'project' : 'projects'} still in progress. This is not a cash movement for the month. It excludes completed projects and other asset purchases.</p>` : ''}

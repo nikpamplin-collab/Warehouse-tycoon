@@ -130,7 +130,7 @@ test('equipment, managers and fines reconcile to site profit, company profit, ca
   assert.equal(g.run('r.stockShortages'),g.run('w.last.stockShortages'));
   assert.equal(g.run('r.mheCost'),650);
   assert.equal(g.run('r.stockControlCost'),3000);
-  assert.ok(g.run(`Math.abs(r.profit-(r.storage+r.handling-r.rent-r.labour-r.hs-r.incidentCost-r.overflowCost-r.interest-r.management-r.mheCost-r.stockControlCost-r.stockFines-(r.facilityCost||0)))<1e-6`));
+  assert.ok(g.run(`Math.abs(r.profit-(r.storage+r.handling-r.rent-r.labour-r.hs-r.incidentCost-r.overflowCost-r.interest-r.management-r.mheCost-r.stockControlCost-r.stockFines-r.missedMoveCharge-(r.facilityCost||0)))<1e-6`));
   assert.equal(g.run('r.cash'),g.run('openingCash+r.profit-r.principal'));
   assert.match(g.run('state.events[0]'), /^STOCK SHORTAGE:/);
   assert.match(g.u(),/Equipment leases/);

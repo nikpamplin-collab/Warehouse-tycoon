@@ -88,7 +88,8 @@ function d27Report(results,progressNotes,skip){
  }).join('');
  const changes=progressNotes.length||results.length||other.length;
  const tally='<dl class="d27-report-kpis">'+stat(r.profit<0?'Loss':'Profit',money(r.profit),r.profit<0?'bad':'good')+stat('Cash now',cash(c))+'</dl>';
- const moves='<h3>Pallet move results</h3><dl class="d27-report-moves">'+stat('Completed',num(r.handled)+' of '+num(r.demand))+stat('Not completed',num(missed),missed?'bad':'good')+'</dl>';
+ const moves='<h3>Pallet move results</h3><dl class="d27-report-moves">'+stat('Completed',num(r.handled)+' of '+num(r.demand))+stat('Not completed',num(missed),missed?'bad':'good')+'</dl>'+
+  (r.missedMoveCharge?'<p class="d27-warning">Missed move charge: '+fmt(r.missedMoveCharge)+' ('+fmt(MISSED_MOVE_RATE)+' per move)</p>':'');
  const exceptions=(incidentCount?'<p class="d27-warning">'+num(incidentCount)+' safety incident'+(incidentCount===1?'':'s')+'. See details below.</p>':'')+
   urgent.map(x=>'<p class="d27-warning">'+esc(x.replace(/^STOCK SHORTAGE:/,'Stock shortage:').replace(/^CHALLENGE COMPLETE:/,'Challenge complete:'))+'</p>').join('')+
   (state.finished?'<p class="d27-warning">Your business is bankrupt.</p>':'');
@@ -161,7 +162,7 @@ function d27OpsPanel(s){
  const unsaved=amt.some((x,i)=>x!==plan[i]),planned=plan.some((x,i)=>x!==live[i]);
  const metrics=[
   ['docks','Dock pallet moves',ops.demand,dock,'Receipt and despatch share the dock limit. Only staffed shifts count.'],
-  ['handling','Pallet handling',ops.demand,ops.future,'Usable capacity is the lower of dock capacity and what the crew and kit can handle on each shift. Before dock limits, crew and kit could handle '+num(handling)+' moves.'],
+  ['handling','Pallet handling',ops.demand,ops.future,'Usable capacity is the lower of dock capacity and what the crew and kit can handle on each shift. Missed pallet moves cost '+fmt(MISSED_MOVE_RATE)+' each. Before dock limits, crew and kit could handle '+num(handling)+' moves.'],
   ['storage','Pallet storage',booked,storage,'Booked pallet spaces next month versus usable storage, including racking or projects due by then.']];
  const table='<table class="d27-table"><thead><tr><th scope="col">Measure</th><th scope="col">Forecast</th><th scope="col">Capacity</th><th scope="col">Status</th></tr></thead><tbody>'+metrics.map(([id,name,need,cap,help])=>{
    const [tone,label]=d27Status(need,cap);
@@ -413,7 +414,7 @@ function d27Finances(){
   else {
    const costs=d22Drivers(r,c.history.at(-2)), revenue=(r.storage||0)+(r.handling||0), expense=-costs.filter(x=>x.value<0).reduce((n,x)=>n+x.value,0);
    const body=costs.filter(x=>x.value).map(x=>'<tr><th scope="row">'+esc(x.name)+'</th><td>'+money(x.value)+'</td></tr>').join('');
-   main=d27Panel('<div class="d27-with-info"><h3>'+esc(monthName(r.month))+'</h3>'+d27Info('cost-help','Trading result','<p>Costs include labour, site overhead, safety, equipment, inspections, excess stock charges and loan interest. Cash change also includes loan principal and investment.</p>')+'</div>'+
+   main=d27Panel('<div class="d27-with-info"><h3>'+esc(monthName(r.month))+'</h3>'+d27Info('cost-help','Trading result','<p>Costs include labour, site overhead, safety, equipment, inspections, excess stock and missed move charges, and loan interest. Cash change also includes loan principal and investment.</p>')+'</div>'+
     d27Numbers([['Revenue',fmt(revenue)],['Trading costs',fmt(expense)],['Moves completed',num(r.handled||0)+' / '+num(r.demand||0)]])+
     '<details><summary>Monthly financial results</summary><table class="d27-fin-ledger">'+body+
     '<tr><th scope="row">Loan amount repaid, excluding interest</th><td>'+fmt(r.principal||0)+'</td></tr>'+
