@@ -1,0 +1,30 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {compile,boot,setup} from './runtime.mjs';
+const app=compile(new URL('../',import.meta.url).pathname);
+test('shortlist caps at three independently of paging and clears next month',()=>{
+ const g=boot(app,10);setup(g);g.run('go("market");');
+ const state=g.run('JSON.stringify(state)');
+ assert.equal((g.u().match(/class="d27-panel d27-tender"/g)||[]).length,3);
+ g.run('d35CompareToggle(0);d35CompareToggle(1);d35CompareToggle(2);d35CompareToggle(3);');
+ assert.equal(g.run('D35.shortlist.size'),3);
+ assert.equal(g.run('JSON.stringify(state)'),state);
+ g.run('D35.page=1;render();');
+ assert.match(g.u(),/4–6 of/);
+ g.run('d35Compare({});');assert.match(g.el('dialog').innerHTML,/Compare tenders/);
+ g.run('state.month++;render();');
+ assert.equal(g.run('D35.shortlist.size'),0);assert.equal(g.run('D35.page'),0);
+});
+test('a corrupt current save falls back to the previous good v35 snapshot, or to v34',()=>{
+ const g=boot(app,10);setup(g,'Warehouse test');
+ g.run('state.player.sites[0].welfareTier=3;save();state.player.cash+=987;save()');
+ const prior=g.store.get('warehouse_tycoon_dotv35_backup');assert.ok(prior);
+ const vault=new Map([['warehouse_tycoon_dotv35','{broken JSON'],['warehouse_tycoon_dotv35_backup',prior]]);
+ const recovered=boot(app,73,vault);
+ assert.equal(recovered.run('state.player.sites[0].welfareTier'),3);
+ assert.equal(recovered.run('state.player.cash'),JSON.parse(prior).player.cash);
+ const legacy=new Map([['warehouse_tycoon_dotv35','{"month":12}'],['warehouse_tycoon_dotv34',prior]]);
+ const migrated=boot(app,73,legacy);
+ assert.equal(migrated.run('state.player.name'),'Warehouse test');
+ assert.equal(legacy.get('warehouse_tycoon_dotv34'),prior);
+});

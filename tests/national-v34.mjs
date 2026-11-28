@@ -52,7 +52,7 @@ test('three-region tender needs all three; no partial awards on a capacity or bu
 });
 test('v34 imports v33 with bespoke state and preserves the original save',()=>{
  const g=boot(app,10);setup(g);g.run('state.player.sites[0].welfareTier=3;save()');
- const old=g.store.get('warehouse_tycoon_dotv34'), m=new Map([['warehouse_tycoon_dotv33',old]]);
+ const old=g.store.get(g.run('key')), m=new Map([['warehouse_tycoon_dotv33',old]]);
  const imported=boot(app,73,m);
  assert.equal(imported.run('state.player.sites[0].welfareTier'),3);
  assert.equal(m.get('warehouse_tycoon_dotv33'),old);
