@@ -113,7 +113,7 @@ function d34Switch(tab){
 }
 function d34Board(){
  const offers=state.tenders.filter(t=>t.national);
- return '<div class="d27-commercial">'+d27DeskTitle('National tenders')+d34Nav()+
+ return '<div class="d27-commercial">'+d27DeskTitle('National tenders')+d38EconomyBadge()+d34Nav()+
  (offers.map(t=>{
   const i=state.tenders.indexOf(t), b=state.bids[t.id], missing=t.regions.some(r=>!owned(state.player,r).length);
   return d27Panel('<div class="d27-tender-title"><div><h3>'+esc(t.name)+'</h3><span>'+esc(t.regions.map(r=>regionOf(r).name).join(' · '))+'</span></div></div>'+

@@ -352,6 +352,20 @@ const d27DeskTitle=(name,help='')=>'<div class="d27-title"><h2 id="d17-screen-ti
 const d27Choice=(label,action,on,id='')=>'<button type="button"'+(id?' id="'+id+'"':'')+' aria-pressed="'+on+'" onclick="'+action+'">'+label+'</button>';
 const d27Numbers=rows=>'<dl class="d27-number-strip">'+rows.map(([l,v])=>'<div><dt>'+l+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>';
 function d27BidView(k){if(!['all','fit','mine'].includes(k))return;D27.bidView=k;D35.page=0;render();document.getElementById('d27-bid-'+k)?.focus({preventScroll:true});}
+const D38_PHASE={
+ steady:['Steady','New regional tenders are near normal levels.'],
+ boom:['Boom','Expect more new regional tenders, bigger large jobs and higher bid budgets.'],
+ bust:['Recession','As the downturn deepens, expect fewer new regional tenders, smaller large jobs and tighter bid budgets.'],
+ recovery:['Recovery','New regional tenders and bid budgets are recovering, but remain below normal.']
+};
+function d38EconomyBadge(){
+ const [phase]=D38_PHASE[state.economy?.phase]||D38_PHASE.steady;
+ return '<div class="d38-economy">'+d27Button('UK economy: '+phase+' <span aria-hidden="true">ⓘ</span>','d38EconomyInfo(this)',false,'quiet')+'</div>';
+}
+function d38EconomyInfo(source){
+ const [phase,detail]=D38_PHASE[state.economy?.phase]||D38_PHASE.steady;
+ d27Modal('UK economy: '+phase,'<p>'+detail+'</p><p>Existing contract rates stay fixed. In a recession, customers may request fewer pallet moves than your booked forecast. Missed-move charges only apply to moves actually requested but not completed.</p>',source);
+}
 function d27Bids(){
  if(D34.tab==='national'&&d34Unlocked())return d34Board();
  const c=state.player,help=d27Info('bids-help','How Bids works','<p>Storage is priced per pallet per month. One pallet received or despatched counts as one move. The storage filter checks storage only, not staff or docks. Storage must be ready when the bid is awarded.</p><p>Price and reputation affect normal awards; trial contracts are ranked by price. One-month jobs use higher default rates and do not renew.</p>');
@@ -369,7 +383,7 @@ function d27Bids(){
    '<div class="d27-decision-actions">'+d35Pin(t,i)+d27Info('fit'+i,'Storage fit for '+d26TenderName(t),d22FitHtml(t))+
    d27Button(b?'Review bid':fit?'Place bid':'View tender','d27Tender('+i+',this)',false,fit&&!b?'':'quiet')+'</div>','d27-tender-'+i,'d27-tender');
  }).join('');
- return '<div class="d27-commercial">'+d27DeskTitle('UK customer tenders',help)+d34Nav()+guideCard+
+ return '<div class="d27-commercial">'+d27DeskTitle('UK customer tenders',help)+d38EconomyBadge()+d34Nav()+guideCard+
  '<nav class="d27-choice" aria-label="Filter tenders">'+[['all','All'],['fit','Storage fits'],['mine','My bids']].map(([k,l])=>d27Choice(l,"d27BidView(\'"+k+"\')",D27.bidView===k,'d27-bid-'+k)).join('')+'</nav>'+
  '<div class="d27-decision-actions d27-bids-tools">'+d27Button('Compare ('+num(D35.shortlist.size)+')','d35Compare(this)',!D35.shortlist.size,'quiet')+d27Button('Default prices','d27BidDefaults(this)',false,'quiet')+
  d27Button('Bid on all that fit','d27BidAll(this)',state.finished,'quiet')+'</div>'+
