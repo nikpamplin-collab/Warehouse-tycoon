@@ -137,7 +137,7 @@ function d27Home(){
  if(D27.map||!s)return d27Map(s);
  return '<section class="d27-home"><h2 id="d27-home-title" tabindex="-1">'+esc(s.name)+'</h2>'+
    d27Button(visualSceneMotion?'Pause motion':'Resume motion','visualSceneMotion=!visualSceneMotion;render()',false,'d27-motion')+
-   warehouseGraphic(s)+'</section>';
+   warehouseGraphic(s,true)+'</section>';
 }
 function d27Heading(title,s){
  const options=regions.map(r=>'<optgroup label="'+esc(r.name)+'">'+(owned(state.player,r.id).map(x=>'<option value="'+esc(x.id)+'" '+(s===x?'selected':'')+'>'+esc(x.name)+'</option>').join('')||'<option value="region:'+r.id+'" '+(!s&&selected===r.id?'selected':'')+'>'+esc(r.name)+' · no site</option>')+'</optgroup>').join('');

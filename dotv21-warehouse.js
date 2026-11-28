@@ -475,13 +475,13 @@ const DOT21Yard=(()=>{
    if(site.queued.remaining<=2)works+=line([[x,y,4.3],[x+w,y,4.3],[x+w,y+d,4.3],[x,y+d,4.3],[x,y,4.3]],'#687571',2.1);
    art+=hit('projects','Expansion in progress',works+'</g>');
   }
-  const marks={dock:[26,28,3],handling:[24,19,2.5],storage:[11,12,6],idle:[32,6,1.8],works:[bx+9,by+6,3]};
+  const marks={'alert-office':[23,4,2],'alert-dock':[primary?primary.x+1.6:6,28,3],'alert-storage':[11,12,6],dock:[26,28,3],handling:[24,19,2.5],storage:[11,12,6],idle:[32,6,1.8],works:[bx+9,by+6,3]};
   for(const d of (v.diagnostics||[])){
    const coord=marks[d.type];if(!coord)continue;
    const [x,y]=P(...coord), warn=d.tone==='warn', ink=warn?'#933b30':'#23475c';
    const shape='<g class="d24-scene-mark" data-diagnostic="'+esc(d.type)+'"><circle cx="'+x+'" cy="'+y+'" r="25" fill="transparent"/><circle cx="'+x+'" cy="'+y+'" r="14" fill="'+ink+'" stroke="#fff5de" stroke-width="2"/>'+
     (warn?'<path d="M'+x+' '+(y-7)+'v9m0 4v1" stroke="white" stroke-width="3" stroke-linecap="round"/>':'<path d="M'+x+' '+(y-7)+'v1m0 4v8" stroke="white" stroke-width="3" stroke-linecap="round"/>')+'</g>';
-   art+=hit(d.route,d.label,shape);
+   art+=hit(d.type.startsWith('alert-')?'capacity-alert':d.route,d.label,shape);
   }
 
   return art;
