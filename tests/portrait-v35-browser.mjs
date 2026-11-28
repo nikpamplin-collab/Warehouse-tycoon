@@ -16,6 +16,19 @@ try{
   const url='http://127.0.0.1:'+server.address().port+'/game/';
   await p.goto(url);
   await p.locator('#newBusiness').fill('Test portrait');await btn('Start playing').click();
+  const rep=btn('Customer reputation: 7 out of 10');
+  assert.equal((await rep.innerText()).trim(),'🙂');
+  await rep.click();
+  await p.getByRole('dialog',{name:'Customer reputation'}).getByText('7 / 10',{exact:true}).waitFor();
+  await btn('Close').click();
+  assert.equal(await rep.evaluate(el=>document.activeElement===el),true);
+  await p.evaluate(()=>{state.player.rep=3;render()});
+  assert.equal((await btn('Customer reputation: 3 out of 10').innerText()).trim(),'😠');
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+  const [z,r,m]=await Promise.all([btn('− Zoom out to region').boundingBox(),btn('Customer reputation: 3 out of 10').boundingBox(),btn('Complete month').boundingBox()]);
+  assert.ok(z.x+z.width<=r.x&&r.x+r.width<=m.x&&m.x+m.width<=width&&r.height>=44,'header actions fit without overlap');
+  await p.evaluate(()=>{state.player.rep=7;render()});
+
   await p.evaluate(()=>{const s=selectedSite();s.racks=9;s.staff=6;s.shiftStaff=[5,1,0];state.player.cash=500000;save();});
   await nav('Ops Office').click();
   const roster=btn('Increase MHE trucks');
@@ -31,7 +44,7 @@ try{
   assert.notEqual(await metric.innerText(),previous);
   await btn('Save for next month').click();
   if(width===390)await p.screenshot({path:'/tmp/wt35-ops.png'});
-  await nav('Bids').click();assert.equal(await p.locator('#view .d27-tender').count(),3);
+  await nav('Bids').click();assert.equal((await rep.innerText()).trim(),'🙂');assert.equal(await p.locator('#view .d27-tender').count(),3);
   const first=p.locator('.d35-pin').first();
   const firstId=await first.getAttribute('id');await first.click();
   await btn('Next ›').click();await p.locator('.d35-pin').first().click();
@@ -55,10 +68,10 @@ try{
   await nav('Ops Office').click();
   await p.waitForTimeout(90);
   if(width===390){
-   await p.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.includes('DOTv38'));
+   await p.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.includes('DOTv39'));
    await p.context().setOffline(true);
    await p.reload();
-   assert.match(await p.title(),/DOTv38/);
+   assert.match(await p.title(),/DOTv39/);
    await nav('Bids').click();assert.equal(await p.locator('.d27-tender').count(),3);
    await p.context().setOffline(false);
   }else await p.reload();

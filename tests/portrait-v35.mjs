@@ -18,12 +18,12 @@ test('shortlist caps at three independently of paging and clears next month',()=
 test('a corrupt current save falls back to the previous good v35 snapshot, or to v34',()=>{
  const g=boot(app,10);setup(g,'Warehouse test');
  g.run('state.player.sites[0].welfareTier=3;save();state.player.cash+=987;save()');
- const prior=g.store.get('warehouse_tycoon_dotv38_backup');assert.ok(prior);
- const vault=new Map([['warehouse_tycoon_dotv38','{broken JSON'],['warehouse_tycoon_dotv38_backup',prior]]);
+ const prior=g.store.get('warehouse_tycoon_dotv39_backup');assert.ok(prior);
+ const vault=new Map([['warehouse_tycoon_dotv39','{broken JSON'],['warehouse_tycoon_dotv39_backup',prior]]);
  const recovered=boot(app,73,vault);
  assert.equal(recovered.run('state.player.sites[0].welfareTier'),3);
  assert.equal(recovered.run('state.player.cash'),JSON.parse(prior).player.cash);
- const legacy=new Map([['warehouse_tycoon_dotv38','{"month":12}'],['warehouse_tycoon_dotv34',prior]]);
+ const legacy=new Map([['warehouse_tycoon_dotv39','{"month":12}'],['warehouse_tycoon_dotv34',prior]]);
  const migrated=boot(app,73,legacy);
  assert.equal(migrated.run('state.player.name'),'Warehouse test');
  assert.equal(legacy.get('warehouse_tycoon_dotv34'),prior);

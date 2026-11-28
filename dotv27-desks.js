@@ -112,9 +112,13 @@ function d27Header(){
  const head=document.querySelector('header h1');head.textContent=tab==='office'?'Home':state.player.name;
  document.getElementById('headline').innerHTML=tab==='office'?'':d27Button('⌂ Return to Home','d27Return()',false,'quiet');
  document.getElementById('metrics').innerHTML=(tab==='office'?d27Button(D32.site?'‹ Back to region':D27.region?'− Zoom out to UK map':D27.map?'＋ Back to warehouse':'− Zoom out to region','d27Zoom()',false,'quiet'):'')+
+   '<button type="button" class="d27-button quiet d39-reputation" aria-label="Customer reputation: '+num(state.player.rep)+' out of 10" onclick="d39Reputation(this)"><span aria-hidden="true">'+face(state.player.rep)+'</span></button>'+
    d27Button(state.finished?'Bankrupt':'Complete month','d27Complete(this)',state.finished,'advance');
  const names=[['office','Home'],['warehouse','Ops Office'],['market','Bids'],['investment','Invest'],['history','Finances'],['rivals','Rivals'],['people','People']];
  document.getElementById('tabs').innerHTML=names.map(([k,v])=>'<button aria-current="'+(tab===k?'page':'false')+'" class="'+(tab===k?'active':'')+'" id="d17-nav-'+k+'" onclick="'+(k==='office'?'d27Return()':"goFromNav(\'"+k+"\')")+'"><span>'+v+'</span></button>').join('');
+}
+function d39Reputation(source){
+ d27Modal('Customer reputation','<p><strong>'+num(state.player.rep)+' / 10</strong></p><p>Reputation helps you compete for most contracts. Missing more than 7% of requested moves in a month lowers it. Delivering every requested move in every third month can improve it.</p>',source);
 }
 const D27_PINS=[['north',159,113,60,-9,133],['mid',177,185,62,-7,98],['south',218,242,54,7,99]];
 function d27Zoom(){d32Zoom();}
