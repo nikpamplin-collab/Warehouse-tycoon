@@ -21,7 +21,7 @@ function d23Signals(){
  const underway=c.sites.flatMap(s=>s.contracts.filter(k=>!k.spot&&k.end>=m&&k.end<=m+2).map(k=>({s,k})));
  for(const {s,k} of underway)out.push(k.name+' ends '+monthName(k.end)+' at '+s.name+'. Check whether to bid on the renewal or reserve the capacity.');
  if(state.tenders.some(t=>t.incumbent===c.name&&!state.bids[t.id]))out.push('Your renewal tender is open this month.');
- const bids=state.tenders.filter(t=>!state.bids[t.id]&&!!availableSite(c,t)).length;
+ const bids=state.tenders.filter(t=>!state.bids[t.id]&&(t.national?d34Unlocked()&&d34Check(c,t,d34Default(t)).ok:!!availableSite(c,t))).length;
  if(bids)out.push(bids+' tender'+(bids===1?' fits':'s fit')+' your storage and you haven’t bid yet.');
  if(Object.keys(state.bids).length)out.push('You’re awaiting bid results.');
  const due=c.sites.some(s=>s.projects.some(p=>p.remaining<=1)||s.staffPlan?.effective===m+1||s.mhePlan?.effective===m+1);

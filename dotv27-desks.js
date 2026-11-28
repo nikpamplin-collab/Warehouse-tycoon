@@ -35,16 +35,16 @@ function d27Complete(source){
 }
 function d31RoundChecks(){
  const c=state.player,m=state.month, tenders=state.tenders, sites=c.sites;
- const ready=tenders.filter(t=>availableSite(c,t)), bid=t=>!!state.bids[t.id];
+ const ready=tenders.filter(t=>t.national?d34Unlocked()&&d34Check(c,t,d34Default(t)).ok:availableSite(c,t)), bid=t=>!!state.bids[t.id];
  const sent=ready.filter(bid).length,pending=ready.length-sent;
  const bids=!ready.length?['blank','No tenders fit']:!sent?['blank',num(pending)+' to consider']:
   pending?['check',sent+' of '+ready.length+' submitted'] : ['done',sent+' submitted'];
  const value=k=>(k.spaces||0)*(k.storage||0)+Math.min(k.moves||0,(k.spaces||0)*5)*(k.handling||0);
  const active=sites.flatMap(s=>contracts(s,m)),book=active.reduce((sum,k)=>sum+value(k),0);
- const renewal=tenders.map(t=>({t,k:active.find(k=>t.id==='renew-'+m+'-'+k.id)}))
-  .filter(x=>x.k&&book>0&&value(x.k)>=.2*book);
- const urgent=renewal.filter(x=>!bid(x.t)).sort((a,b)=>value(b.k)-value(a.k))[0];
- const renew=urgent?['check',urgent.k.name+' · '+Math.round(100*value(urgent.k)/book)+'% of booked revenue · closes this round']:
+ const renewal=tenders.map(t=>{const held=t.national?active.filter(k=>t.previous&&k.nationalGroup===t.previous):active.filter(k=>t.id==='renew-'+m+'-'+k.id);return {t,k:held[0],value:held.reduce((sum,k)=>sum+value(k),0)};})
+  .filter(x=>x.k&&book>0&&x.value>=.2*book);
+ const urgent=renewal.filter(x=>!bid(x.t)).sort((a,b)=>b.value-a.value)[0];
+ const renew=urgent?['check',urgent.k.name+' · '+Math.round(100*urgent.value/book)+'% of booked revenue · closes this round']:
   renewal.length?['done','Key renewal bids submitted']:['blank','No key renewal due'];
  const plan=d21Unapplied()?['check','Staff or forklift changes not saved']:
   sites.some(s=>s.staffPlan?.effective===m+1||s.mhePlan?.effective===m+1)?['done','Changes saved for next month']:['blank','No staffing changes planned'];
@@ -71,7 +71,7 @@ function d31Checklist(){
 }
 function d31ReviewRenewal(i){
  if(!state.tenders[i])return;
- d27Close(false);D27.bidView='all';goFromContext('market');
+ d27Close(false);D27.bidView='all';D34.tab=state.tenders[i].national?'national':'regional';goFromContext('market');
  const tender=document.getElementById('d27-tender-'+i);
  if(tender){tender.tabIndex=-1;tender.focus({preventScroll:true});tender.scrollIntoView?.({block:'start',behavior:'instant'});}
 }
@@ -83,7 +83,7 @@ function d27Report(results,progressNotes,skip){
  const incidentCount=r.incidents?.length||0, missed=r.missed||0;
  const notes=state.events||[], urgent=notes.filter(x=>/^(STOCK SHORTAGE|CHALLENGE COMPLETE):/.test(x));
  const other=notes.filter(x=>!urgent.includes(x)&&!/^(RIVAL EXPANSION|NEW ENTRANT|MARKET SHOCK):/.test(x));
- const tenders=regions.map(region=>{
+ const tenders=[...regions,{id:'national',name:'National tenders'}].map(region=>{
   const items=results.filter(x=>x.region===region.id);return items.length?'<h3>'+esc(region.name)+'</h3>'+list(items.map(x=>x.text)):'';
  }).join('');
  const changes=progressNotes.length||results.length||other.length;
@@ -344,10 +344,11 @@ const d27Choice=(label,action,on,id='')=>'<button type="button"'+(id?' id="'+id+
 const d27Numbers=rows=>'<dl class="d27-number-strip">'+rows.map(([l,v])=>'<div><dt>'+l+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>';
 function d27BidView(k){if(!['all','fit','mine'].includes(k))return;D27.bidView=k;render();document.getElementById('d27-bid-'+k)?.focus({preventScroll:true});}
 function d27Bids(){
+ if(D34.tab==='national'&&d34Unlocked())return d34Board();
  const c=state.player,help=d27Info('bids-help','How Bids works','<p>Storage is priced per pallet per month. One pallet received or despatched counts as one move. The storage filter checks storage only, not staff or docks. Storage must be ready when the bid is awarded.</p><p>Price and reputation affect normal awards; trial contracts are ranked by price. One-month jobs use higher default rates and do not renew.</p>');
  const guide=d22Guide();
  const guideCard=guide?d27Panel('<div class="d27-with-info"><b>The First Contract</b>'+d27Info('first-contract','The First Contract',guide.replaceAll('onclick="','onclick="d27Close(false);'))+'</div>','','d27-guide-card'):'';
- const filtered=state.tenders.filter(t=>D27.bidView==='all'||(D27.bidView==='mine'?!!state.bids[t.id]:!!(state.bids[t.id]||availableSite(c,t))));
+ const filtered=state.tenders.filter(t=>!t.national&&(D27.bidView==='all'||(D27.bidView==='mine'?!!state.bids[t.id]:!!(state.bids[t.id]||availableSite(c,t)))));
  const tiles=filtered.map(t=>{
   const i=state.tenders.indexOf(t), b=state.bids[t.id], fit=availableSite(c,t), forecast=t.spaces*(b?.storage??tenderDefault(t,'storage'))+t.moves*(b?.handling??tenderDefault(t,'handling'));
   const tone=b?'safe':fit?'safe':'close';
@@ -358,7 +359,7 @@ function d27Bids(){
    '<div class="d27-decision-actions">'+d27Info('fit'+i,'Storage fit for '+d26TenderName(t),d22FitHtml(t))+
    d27Button(b?'Review bid':fit?'Place bid':'View tender','d27Tender('+i+',this)',false,fit&&!b?'':'quiet')+'</div>','d27-tender-'+i,'d27-tender');
  }).join('');
- return '<div class="d27-commercial">'+d27DeskTitle('UK customer tenders',help)+guideCard+
+ return '<div class="d27-commercial">'+d27DeskTitle('UK customer tenders',help)+d34Nav()+guideCard+
  '<nav class="d27-choice" aria-label="Filter tenders">'+[['all','All'],['fit','Storage fits'],['mine','My bids']].map(([k,l])=>d27Choice(l,"d27BidView(\'"+k+"\')",D27.bidView===k,'d27-bid-'+k)).join('')+'</nav>'+
  '<div class="d27-decision-actions d27-bids-tools">'+d27Button('Default prices','d27BidDefaults(this)',false,'quiet')+
  d27Button('Bid on all that fit','d27BidAll(this)',state.finished,'quiet')+'</div>'+
@@ -369,11 +370,11 @@ function d27BidDefaults(source){
  '<label>Pallet move (£ / move)<input type="number" min="0" step=".1" value="'+standardRate('handling')+'" onchange="setRate(\'handling\',this.value)"></label></div>',source);
 }
 function d27BidAll(source){
- d27Modal('Bid on all that fit?','<p>Submit default prices for every tender that fits your current storage. These bids do not reserve capacity.</p>'+
+ d27Modal('Bid on all that fit?','<p>Submit default prices for every regional tender that fits your current storage. These bids do not reserve capacity.</p>'+
  d27Button('Submit default bids','d27Close(false);bidAll()',state.finished,'wide'),source);
 }
 function d27Tender(i,source){
- const t=state.tenders[i];if(!t)return;
+ const t=state.tenders[i];if(!t)return;if(t.national){d34View(i,source);return;}
  const id=esc(t.id), c=state.player,fit=availableSite(c,t),b=state.bids[t.id];
  const detail=d27Numbers([['Pallet spaces',num(t.spaces)],['Moves / month',num(t.moves)],['Starts',esc(monthName(t.start))]]);
  const markup=b?d27Numbers([['Your storage price','£'+b.storage],['Your move price','£'+b.handling]])+
