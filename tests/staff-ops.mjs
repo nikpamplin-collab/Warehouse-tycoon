@@ -16,10 +16,10 @@ test('queued hires, reductions and cancellations take one month and survive relo
   g=boot(game,765,g.store);
   g.run('let w=state.player.sites[0];');
   assert.equal(g.run('w.staffPlan.count'),3);
-  assert.equal(g.run('siteCapacity(w)'),3960);
+  assert.equal(g.run('siteCapacity(w)'),1980);
   g.run('nextMonth()');
   assert.equal(g.run('state.player.last.labour'),5000);
-  assert.equal(g.run('state.player.last.capacity'),3960);
+  assert.equal(g.run('state.player.last.capacity'),1980);
   assert.equal(g.run('w.staff'),3);
   assert.equal(g.run('w.staffPlan'),undefined);
   g.run('staff(1); staff(-1)');
@@ -34,42 +34,42 @@ test('trucks are paid per delivered truck, shared between shifts, and require a 
   const g=bin();
   g.run(`let w=state.player.sites[0]; w.staff=4;w.shiftStaff=[2,2,0];w.hs=true;
     dot19SetTrucks(1); dot19SetTrucks(1);dot19SetTrucks(-1);`);
-  assert.equal(g.run('siteCapacity(w)'),7920);
+  assert.equal(g.run('siteCapacity(w)'),3960);
   assert.equal(g.run('dot17SiteOpsCosts(w).mheCost'),0);
   assert.deepEqual(json(g.run('w.mhePlan')),{count:1,effective:2});
   g.run('nextMonth()');
   assert.equal(g.run('state.player.last.mheCost'),0);
-  assert.equal(g.run('siteCapacity(w)'),11220);
+  assert.equal(g.run('siteCapacity(w)'),5610);
   assert.deepEqual(json(g.run('dot19ShiftPlan(w,2).map(x=>x.mhe)')),[1,1,0]);
   assert.equal(g.run('dot17SiteOpsCosts(w).mheCost'),650);
   g.run('w.staff=0;w.shiftStaff=[0,0,0]');
   assert.equal(g.run('siteCapacity(w)'),0);
   assert.equal(g.run('dot17SiteOpsCosts(w).mheCost'),650);
   g.run('w.mheTrucks=350; w.staff=1');
-  assert.equal(g.run('siteCapacity(w)'),3630);
+  assert.equal(g.run('siteCapacity(w)'),1815);
   assert.equal(g.run('dot17SiteOpsCosts(w).mheCost'),227500);
   assert.equal(g.run(`(()=>{const s=state.rivals[0].sites[0],old=siteProductivity(s);s.mheTrucks=2;
     return siteProductivity(s)===old&&dot17Inventory(state.rivals[0],s,s.contracts,state.month,8000,8000).mheCost===0;})()`),true);
 });
 
-test('165 hours, pay premiums, and 30 per lane; shifts only count when crewed',()=>{
+test('165 hours, pay premiums, and 15 per lane; shifts only count when crewed',()=>{
   const g=bin();
   g.run(`let w=state.player.sites[0];w.region='south';selected='south';w.staff=1;
     w.automationAssets=[{section:0,expires:25}];w.automated=1; w.mheTrucks=4;w.hs=true;
     dot17SetStaff(1,1);dot17SetStaff(1,2);`);
-  assert.equal(g.run('siteCapacity(w)'),4950);
+  assert.equal(g.run('siteCapacity(w)'),2475);
   assert.equal(g.run('dot19Payroll(w)'),2750);
   assert.equal(g.run('dot19ShiftCount(w)'),1);
   g.run('nextMonth()');
   assert.equal(g.run('state.player.last.labour'),2750);
   assert.equal(g.run('dot19ShiftCount(w)'),3);
-  assert.equal(g.run('siteCapacity(w)'),14850);
+  assert.equal(g.run('siteCapacity(w)'),7425);
   assert.equal(g.run('dot19Payroll(w)'),9075);
   g.run("w.ci=1.20;w.projects.push({type:'Replacement',remaining:2,section:0})");
-  assert.equal(g.run('siteCapacity(w)'),7425);
+  assert.equal(g.run('siteCapacity(w)'),3713);
   g.run('w.staff=2;w.shiftStaff=[2,0,0];w.projects=[]');
-  assert.equal(g.run('siteCapacity(w)'),9306);
-  assert.equal(g.run('dot19Capacity(w,25)'),8712);
+  assert.equal(g.run('siteCapacity(w)'),4653);
+  assert.equal(g.run('dot19Capacity(w,25)'),4356);
 });
 
 test('legacy queued hires and section leases migrate without multiplying fleet',()=>{

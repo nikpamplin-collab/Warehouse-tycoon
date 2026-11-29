@@ -10,7 +10,7 @@ test('staff and truck steps are read-only until applied; real engine settles nex
  const before=g.run('JSON.stringify(state)');
  g.run('d21OpsStep(0,-1);d21OpsStep(1,1);d21OpsStep(3,1)');
  assert.equal(g.run('JSON.stringify(state)'),before);
- assert.equal(g.run('d21OpsModel(selectedSite(),[4,1,0],1).future'),13200);
+ assert.equal(g.run('d21OpsModel(selectedSite(),[4,1,0],1).future'),6600);
  assert.equal(g.run('d21OpsModel(selectedSite(),[4,1,0],1).delta'),900);
  g.run('d21ApplyOps()');
  assert.equal(g.run('selectedSite().staff'),5);

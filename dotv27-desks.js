@@ -166,7 +166,7 @@ function d27OpsPanel(s){
  const unsaved=amt.some((x,i)=>x!==plan[i]),planned=plan.some((x,i)=>x!==live[i]);
  const metrics=[
   ['docks','Dock pallet moves',ops.demand,dock,'Receipt and despatch share the dock limit. Only staffed shifts count.'],
-  ['handling','Pallet handling',ops.demand,ops.future,'Usable capacity is the lower of dock capacity and what the crew and kit can handle on each shift. Missed pallet moves cost '+fmt(MISSED_MOVE_RATE)+' each. Before dock limits, crew and kit could handle '+num(handling)+' moves.'],
+  ['handling','Pallet handling',ops.demand,ops.future,'Usable capacity is the lower of dock capacity and what the crew and kit can handle on each shift. A receipt or despatch counts once. Per worker-hour: 6 manual, 11 forklift, 15 automated. These rates allow for internal handling work. Missed pallet moves cost '+fmt(MISSED_MOVE_RATE)+' each. Before dock limits, crew and kit could handle '+num(handling)+' moves.'],
   ['storage','Pallet storage',booked,storage,'Booked pallet spaces next month versus usable storage, including racking or projects due by then.']];
  const table='<table class="d27-table"><thead><tr><th scope="col">Measure</th><th scope="col">Forecast</th><th scope="col">Capacity</th><th scope="col">Status</th></tr></thead><tbody>'+metrics.map(([id,name,need,cap,help])=>{
    const [tone,label]=d27Status(need,cap);
@@ -262,7 +262,7 @@ function d27Orders(s){
  }
  if(group==='flow'){
   const lane=newAutomationSection(s), ci=dot19CIAvailable(s,state.month), cost=ciCost(s);
-  return d27Buy('Automation',fmt(C.auto),'3 months',lane===undefined?'No eligible section':'+30% storage in section '+(lane+1),'automate()',lane===undefined||off(C.auto),'automation','One lane can handle up to 30 moves/hour with an operator. Staffing and docks still limit site capacity.','',null,'d21-upgrade-automation')+
+  return d27Buy('Automation',fmt(C.auto),'3 months',lane===undefined?'No eligible section':'+30% storage in section '+(lane+1),'automate()',lane===undefined||off(C.auto),'automation','One staffed automation lane can handle up to 15 pallet receipts or despatches per hour. Staffing and docks still limit site capacity.','',null,'d21-upgrade-automation')+
   d27Buy('Continuous improvement programme',fmt(cost),'3 months','1–8% productivity gain','startCI()',!ci||off(cost),'ci','At least 24 months between projects; maximum three per warehouse. Used: '+dot19CICount(s)+'.')+
   (s.automationAssets.length?d27Panel('<h3>Replace automation</h3>'+s.automationAssets.map(a=>'<div class="d27-project"><b>Section '+(a.section+1)+'</b><span>Ends '+esc(monthName(a.expires))+'</span>'+d27Button('Replace','replaceAutomation('+a.section+')',state.finished,'quiet')+'</div>').join('')):'');
  }

@@ -5,8 +5,8 @@ const app=compile(new URL('../',import.meta.url).pathname);
 test('Home shows one 6–7 word warning at the actual limiting asset, or none',()=>{
  const g=boot(app);setup(g);
  assert.doesNotMatch(g.u(),/data-scene-hit="capacity-alert"/);
- g.run('var s=selectedSite();s.racks=9;s.staff=7;s.shiftStaff=[6,1,0];s.contracts=[{name:"Fixture",start:1,end:12,spaces:2400,moves:12000}];render()');
- assert.equal(g.run('siteCapacity(s,managementPenalty(state.player,s))'),11880);
+ g.run('var s=selectedSite();s.racks=9;s.staff=7;s.mheTrucks=6;s.shiftStaff=[6,1,0];s.contracts=[{name:"Fixture",start:1,end:12,spaces:2400,moves:12000}];render()');
+ assert.equal(g.run('siteCapacity(s,managementPenalty(state.player,s))'),11715);
  assert.equal(g.run('d33HomeWarning(s).type'),'alert-office');
  assert.equal(g.run('d33HomeWarning(s).label.split(" ").length'),6);
  assert.equal((g.u().match(/data-scene-hit="capacity-alert"/g)||[]).length,1);

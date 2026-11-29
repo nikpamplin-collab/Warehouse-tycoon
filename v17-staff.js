@@ -1,7 +1,8 @@
 /* Player-only shift, equipment and inventory controls. The v17 save key and
    history fields are retained; old day rosters and equipment leases are read. */
 const DOT19_OPS=Object.freeze({
-  hours:165, manual:12, mhe:22, auto:30, lease:650, south:1.10,
+  // Billable receipts/despatches per hour after allowing for internal work.
+  hours:165, manual:6, mhe:11, auto:15, lease:650, south:1.10,
   shifts:['Days','Lates','Nights'], premiums:[1,1.10,1.20],
   ciMonths:24, ciLimit:3
 });
@@ -167,7 +168,7 @@ function dot17StaffControls(s) {
     <p class="muted">${a.manual} manual · ${a.mhe} truck · ${a.automation} automation · ${fmt(dot19DayPay(s)*DOT19_OPS.premiums[i])}/person/turn</p>
     <div class="stepper" aria-label="${label} next-turn staffing"><button aria-label="Remove one ${label.toLowerCase()} worker next turn" onclick="dot17SetStaff(-1,${i})" ${planned[i]===0?'disabled':''}>−</button><b>${planned[i]}</b><button aria-label="Add one ${label.toLowerCase()} worker next turn" onclick="dot17SetStaff(1,${i})" ${dot19Total(planned)>=150?'disabled':''}>+</button></div></article>`;
   }).join('')}</div>
-  <p class="muted">A shift opens when staffed. Changes start next turn, not this turn. Each staffed shift has 165 productive hours. Staff are assigned to available automation lanes and then to trucks before working manually.</p>
+  <p class="muted">A shift opens when staffed. Changes start next turn, not this turn. Each staffed shift uses 165 roster hours per month. The handling rates allow for internal work. Staff are assigned to available automation lanes and then to trucks before working manually.</p>
   <p class="d17-plan ${coverage<nextDemand?'bad':'muted'}">Next turn: ${num(nextDemand)} committed movements · ${num(coverage)} planned capacity. Unsigned bids excluded.</p>`;
 }
 
