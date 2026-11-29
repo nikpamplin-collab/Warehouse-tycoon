@@ -2,7 +2,7 @@
 const V18 = Object.freeze({
   playerOverhead:{mid:25000,north:21875,south:37500},
   extensionCost:1000000, loanRate:.08/12, loanTerm:36, drawStep:25000,
-  collateralAdvance:.55, loanCover:1.35, tradingMonths:6,
+  collateralAdvance:.45, loanCover:1.5, tradingMonths:9, totalDebtCap:2000000, businessDebtCap:350000,
   spotPrice:1.65
 });
 function playerSiteOverhead(s) {
@@ -40,17 +40,31 @@ function syncV18Loans(c){
   return c.loans;
 }
 function v18OwnedValue(c){
-  return total(c,s=>Math.max(0,s.ownedExtensions??s.sections-1)*V18.extensionCost+s.racks*C.rack+s.automated*C.auto);
+  return total(c,s=>Math.max(0,s.ownedExtensions??s.sections-1)*V18.extensionCost+(s.ownedSiteCost||0)+s.racks*C.rack+s.automated*C.auto);
+}
+function d43Debt(c){
+  const loans=c.loans||[], tracked=loans.reduce((a,l)=>a+l.balance,0);
+  const carry=Math.max(0,(c.debt||0)-tracked), balance=loanRound(tracked+carry);
+  const service=loanRound(loans.reduce((a,l)=>a+Math.min(l.payment,l.balance+loanRound(l.balance*l.rate)),0)+monthlyPayment(carry));
+  const business=loans.filter(l=>!['extension','new-site'].includes(l.purpose)).reduce((a,l)=>a+l.balance,carry);
+  const overallRoom=loanRound(V18.totalDebtCap-balance);
+  return {balance,service,overallRoom,businessRoom:Math.min(overallRoom,loanRound(V18.businessDebtCap-business))};
+}
+function d43Trading(c){
+  const history=c.history.slice(-V18.tradingMonths);
+  // After-tax cash available for debt service, before interest; ignore one-month job revenue.
+  const earnings=history.length===V18.tradingMonths?history.reduce((a,r)=>a+(r.profit||0)+(r.interest||0)-(r.spotRevenue||0),0)/V18.tradingMonths:0;
+  const profitable=history.filter(r=>r.profit>0).length, latest=history.slice(-2).filter(r=>r.profit>0).length;
+  return {months:history.length,earnings,profitable,latest};
 }
 function v18LoanOffer(c){
-  const same=c.loans||[], trailing=c.history.slice(-V18.tradingMonths);
-  const known=same.reduce((a,l)=>a+l.balance,0), carry=Math.max(0,(c.debt||0)-known);
-  const debtService=same.reduce((a,l)=>a+l.payment,0)+monthlyPayment(carry);
-  const recurring=trailing.length===V18.tradingMonths?trailing.reduce((a,r)=>a+(r.profit||0)+(r.interest||0)-(r.spotRevenue||0),0)/V18.tradingMonths:0;
-  const assets=v18OwnedValue(c);
-  const security=Math.max(0,Math.min(assets*V18.collateralAdvance,valuation(c)*.75)-(c.debt||0));
-  const affordability=Math.max(0,recurring/V18.loanCover-debtService)/monthlyPayment(1);
-  return {assets,security,affordability,available:Math.floor(Math.max(0,Math.min(security,affordability))/100)*100};
+  const debt=d43Debt(c), trading=d43Trading(c), assets=v18OwnedValue(c);
+  const security=loanRound(Math.min(assets*V18.collateralAdvance,valuation(c)*.6)-debt.balance);
+  const affordability=Math.max(0,trading.earnings/V18.loanCover-debt.service)/monthlyPayment(1);
+  const limits=[['Owned collateral',security],['Repayment capacity',affordability],['Debt limit',debt.businessRoom]].sort((a,b)=>a[1]-b[1]);
+  const seasoned=trading.months>=V18.tradingMonths&&trading.profitable>=6;
+  const available=seasoned?Math.floor(Math.max(0,limits[0][1])/100)*100:0;
+  return {assets,security,affordability,available,overallRoom:debt.overallRoom,reason:seasoned?limits[0][0]:'Need 9 months of trading, at least 6 profitable'};
 }
 function v18LoanPayment(c){
   const loans=syncV18Loans(c);

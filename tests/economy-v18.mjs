@@ -23,7 +23,7 @@ test('spot can fit the unchanged starter, permits premium, bills both legs once 
 test('cash and collateral both gate lending; existing debt amortises, repay is valid',()=>{
  const g=open();
  assert.equal(g.run('v18LoanOffer(state.player).available'),0);
- g.run('state.player.sites[0].ownedExtensions=1;state.player.history=Array.from({length:6},()=>({profit:10000,interest:0,spotRevenue:10000}))');
+ g.run('state.player.sites[0].ownedExtensions=1;state.player.history=Array.from({length:9},()=>({profit:10000,interest:0,spotRevenue:10000}))');
  assert.equal(g.run('v18LoanOffer(state.player).available'),0);
  g.run('state.player.history.forEach(r=>r.spotRevenue=0);borrow()');
  assert.equal(g.run('state.player.debt'),25000);

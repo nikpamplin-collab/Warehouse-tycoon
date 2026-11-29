@@ -88,8 +88,8 @@ const DOT30People=(()=>{
    for(const p of legacy)bumpStats(s.peopleLegacyStats[p.id]||={},r,point,p.role);
   }
   if(point.hours>0&&point.demand>0&&!r.incident)s.peopleTelemetry=[...(s.peopleTelemetry||[]).slice(-11),point];
-  const before=mood(s),target=teamScore(s,'ops','people',.9);
-  s.peopleMood=clampTo(before+DOT31Welfare.damp(s,clampTo((target-before)*.22,-.65,.65)),1,10);
+  const before=mood(s),target=clampTo(teamScore(s,'ops','people',.9)+DOT31Welfare.moodSupport(s),1,10);
+  s.peopleMood=clampTo(before+DOT31Welfare.damp(s,clampTo((target-before)*.60,-2.5,2.5)),1,10);
   s.peopleMoodTrend=Math.abs(s.peopleMood-before)<.08?0:Math.sign(s.peopleMood-before);
  }
  function hire(g,s,r,id){
@@ -161,7 +161,7 @@ const DOT30People=(()=>{
   const safety=specialist(s,'safety'),stock=specialist(s,'stock');
   const bias=k=>6-teamScore(s,'ops',k,.8);
   return {
-   productivity:1+(mood(s)-6)*.014,
+   productivity:1+(mood(s)-6)*.05,
    safetyOdds:clampTo((s?.hs?.1:.4)*(1+bias('safety')*.065)*safety.odds,.025,.55),
    safetySeverity:safety.severity,
    stockOdds:(1+bias('stock')*.065)*stock.odds,

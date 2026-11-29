@@ -6,40 +6,41 @@ const play=(seed=91,store)=>{const g=boot(code,seed,store);if(!store)setup(g);re
 test('starter loans are available in month one, finite, amortising and not reusable',()=>{
  const g=play();
  assert.equal(g.run('v18LoanOffer(state.player).available'),0);
- assert.equal(g.run('d26StarterAvailable(state.player)'),100000);
+ assert.equal(g.run('d26StarterAvailable(state.player)'),25000);
  g.run('state.player.cash=-30000;d26BorrowStarter()');
  assert.equal(g.run('state.player.cash'),-5000);
- g.run('for(let i=0;i<9;i++)d26BorrowStarter()');
- assert.equal(g.run('state.player.debt'),100000);
- assert.equal(g.run('state.player.cash'),70000);
- assert.equal(g.run('state.player.loans.reduce((n,l)=>n+l.payment,0)'),3133.64);
- g.run('repay()');
+ g.run('d26BorrowStarter()');assert.equal(g.run('state.player.debt'),25000);
+ g.run('state.month=4;state.player.history=[{},{},{}];for(let i=0;i<9;i++)d26BorrowStarter()');
  assert.equal(g.run('state.player.debt'),75000);
+ assert.equal(g.run('state.player.cash'),45000);
+ assert.equal(g.run('state.player.loans.reduce((n,l)=>n+l.payment,0)'),2350.23);
+ g.run('repay()');
+ assert.equal(g.run('state.player.debt'),50000);
  assert.equal(g.run('d26StarterAvailable(state.player)'),0);
  const fresh=play();fresh.run('state.month=13');assert.equal(fresh.run('d26StarterAvailable(state.player)'),0);
 });
-test('extension stays £1m; loan requires six profitable months and funds only the build',()=>{
+test('extension stays £1m; loan requires seasoned profitable trading and funds only the build',()=>{
  const g=play();
- g.run('state.player.cash=400000;state.player.history=Array.from({length:5},()=>({profit:20000}))');
+ g.run('state.player.cash=480000;state.player.history=Array.from({length:5},()=>({profit:20000}))');
  assert.equal(g.run('d26MortgageOffer(selectedSite()).streak'),5);
  g.run('d26TakeMortgage()');assert.equal(g.run('state.player.debt'),0);
  g.run('state.player.history.push({profit:-100})');
- assert.equal(g.run('d26MortgageOffer(selectedSite()).streak'),0);
- g.run('state.player.history=Array.from({length:6},()=>({profit:15000,spotRevenue:15000}))');
+ assert.equal(g.run('d26MortgageOffer(selectedSite()).available'),false);
+ g.run('state.player.history=Array.from({length:9},()=>({profit:15000,spotRevenue:15000}))');
  assert.equal(g.run('d26MortgageOffer(selectedSite()).available'),false);
  g.run('state.player.history.forEach(r=>r.spotRevenue=0);state.player.cash=250000');
  assert.equal(g.run('d26MortgageOffer(selectedSite()).available'),false);
- g.run('state.player.cash=400000;d26TakeMortgage();d26TakeMortgage()');
- assert.equal(g.run('state.player.debt'),750000);
- assert.equal(g.run('state.player.cash'),150000);
+ g.run('state.player.cash=480000;d26TakeMortgage();d26TakeMortgage()');
+ assert.equal(g.run('state.player.debt'),700000);
+ assert.equal(g.run('state.player.cash'),180000);
  assert.equal(g.run('selectedSite().projects.length'),1);
  assert.equal(g.run('selectedSite().projects[0].cost'),1000000);
  assert.equal(g.run('selectedSite().projects[0].remaining'),6);
  assert.equal(g.run('state.player.loans[0].months'),300);
- assert.equal(g.run('state.player.loans[0].payment'),5788.62);
+ assert.equal(g.run('state.player.loans[0].payment'),5402.71);
  assert.equal(g.run('v18OwnedValue(state.player)'),0);
  assert.throws(()=>g.run('cancelProject(0)'),/cannot be cancelled/);
- assert.deepEqual(Array.from(g.run('(()=>{const r=v18LoanPayment(state.player);return [r.interest,r.principal]})()')),[5000,788.62]);
+ assert.deepEqual(Array.from(g.run('(()=>{const r=v18LoanPayment(state.player);return [r.interest,r.principal]})()')),[4666.67,736.04]);
  g.run('for(let i=0;i<6;i++)progress(state.player)');
  assert.equal(g.run('selectedSite().sections'),2);
  assert.equal(g.run('v18OwnedValue(state.player)'),1000000);
@@ -75,7 +76,7 @@ test('free play can finance growth through regular bidding, trading and saving',
   const g=play(seed);
   const result=g.run(planHandling+`(()=>{
    const c=state.player,s=selectedSite();let financed=0;
-   for(let m=1;m<=36&&!state.finished;m++){
+   for(let m=1;m<=42&&!state.finished;m++){
     if(m===1){for(let i=0;i<5;i++)buyRack();hs();dot17ToggleSiteOps('stock');}
     if(m===2)for(let i=0;i<4;i++)buyRack();
     if(c.cash<75000&&d26StarterAvailable(c)>0)d26BorrowStarter();
@@ -94,8 +95,8 @@ test('free play can finance growth through regular bidding, trading and saving',
    }
    return {financed,month:state.month,cash:c.cash,sections:s.sections};
   })()`);
-  assert.ok(result.financed>=7&&result.financed<=30,JSON.stringify(result));
-  assert.equal(result.month,37);
+  assert.ok(result.financed>=7&&result.financed<=36,JSON.stringify(result));
+  assert.equal(result.month,43);
   assert.equal(result.sections,2);
   assert.ok(result.cash>0,JSON.stringify(result));
  }

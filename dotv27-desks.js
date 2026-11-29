@@ -90,7 +90,8 @@ function d27Report(results,progressNotes,skip){
   const items=results.filter(x=>x.region===region.id);return items.length?'<h3>'+esc(region.name)+'</h3>'+list(items.map(x=>x.text)):'';
  }).join('');
  const changes=progressNotes.length||results.length||other.length;
- const tally='<dl class="d27-report-kpis">'+stat(r.profit<0?'Loss':'Profit',money(r.profit),r.profit<0?'bad':'good')+stat('Cash now',cash(c))+'</dl>';
+ const tax=r.profitBeforeTax===undefined?'':'<p>Corporation tax: '+fmt(r.corporationTax)+'</p>';
+ const tally='<dl class="d27-report-kpis">'+stat(r.profit<0?'Loss':r.profitBeforeTax===undefined?'Profit':'Profit after tax',money(r.profit),r.profit<0?'bad':'good')+stat('Cash now',cash(c))+'</dl>';
  const moves='<h3>Pallet move results</h3><dl class="d27-report-moves">'+stat('Completed',num(r.handled)+' of '+num(r.demand))+stat('Not completed',num(missed),missed?'bad':'good')+'</dl>'+
   (r.missedMoveCharge?'<p class="d27-warning">Missed move charge: '+fmt(r.missedMoveCharge)+' ('+fmt(MISSED_MOVE_RATE)+' per move)</p>':'');
  const exceptions=(incidentCount?'<p class="d27-warning">'+num(incidentCount)+' safety incident'+(incidentCount===1?'':'s')+'. See details below.</p>':'')+
@@ -101,7 +102,7 @@ function d27Report(results,progressNotes,skip){
  const bids=tenders||'<p>No tender results this month.</p>';
  const changeDetails=(progressNotes.length?'<h3>Site changes</h3>'+list(progressNotes):'')+(other.length?'<h3>Market news</h3>'+list(other):'')+'<h3>Tender results by region</h3>'+bids;
  const range=skip?'<p>'+num(skip.count)+' month'+(skip.count===1?'':'s')+' advanced. '+(skip.interrupted?'Stopped because something needs attention.':skip.next?'Stopped at the next decision.':'No interruption.')+'</p>':'';
- d27Modal(monthName(r.month)+' results','<div class="d27-report">'+range+tally+moves+exceptions+
+ d27Modal(monthName(r.month)+' results','<div class="d27-report">'+range+tally+tax+moves+exceptions+
   section('Profit details',why)+section('Moves and incidents',moveDetails)+section(changes?'Tenders, site changes and news':'Tenders and site changes',changeDetails)+'</div>',
   document.querySelector('#metrics .advance'),'Continue',D32.news.length?'d32News(document.getElementById(&quot;metrics&quot;).lastElementChild)':'');
 }
@@ -183,7 +184,7 @@ function d27OpsPanel(s){
  const warning=uneven&&ops.demand>ops.future&&ops.future<Math.min(dock,handling)?
   '<p class="d29-shift-warning" role="status">An imbalance in shift staffing limits how many pallets you can move.</p>':'';
  return d42Notice()+'<div class="d35-capacity"><h3 id="d15-operations">Capacity next month</h3>'+d27Panel(table+warning)+'</div>'+
-   '<div class="d30-mood-head"><h3>People &amp; equipment</h3>'+d30Mood(s)+'</div>'+d27Panel(rows+'<div class="d27-cost"><span>Labour + trucks / month</span><strong>'+fmt(ops.plannedCost)+'</strong></div>'+
+   '<div class="d30-mood-head"><h3>People &amp; equipment</h3>'+d30Mood(s)+d27Info('mood','Workforce mood','<p>Mood affects how many pallet moves your team can complete. A good operations manager and better staff welfare help sustain it. Changes in mood at month-end affect the next month’s capacity.</p>')+'</div>'+d27Panel(rows+'<div class="d27-cost"><span>Labour + trucks / month</span><strong>'+fmt(ops.plannedCost)+'</strong></div>'+
    d27Button(unsaved?'Save for next month':planned?'Plan saved for next month':'No changes to save','d21ApplyOps()',!unsaved||state.finished,'wide'));
 }
 function d27BlobIcons(occ,auto){
@@ -285,9 +286,9 @@ function d27RackStep(dx){
 function d27Bank(){
  const c=state.player,q=v18LoanOffer(c), starter=d26StarterAvailable(c), dead=state.finished;
  const line=(label,value)=>'<div class="d27-cost"><span>'+label+'</span><strong>'+value+'</strong></div>';
- return d27Panel('<div class="d27-with-info"><h3>Borrow</h3>'+d27Info('loans','Borrowing','<p>8% annual rate, charged monthly. New loans run for 36 months. Business loan limits are based on eligible assets and the ability to repay.</p><p>Starter loans are free-play only, up to £100,000 in the first 12 months. Repaying them does not restore your allowance.</p>')+'</div>'+
+ return d27Panel('<div class="d27-with-info"><h3>Borrow</h3>'+d27Info('loans','Borrowing','<p>8% annual rate, charged monthly. New loans run for 36 months. Business loan limits are based on eligible assets and the ability to repay.</p><p>Starter loans are free-play only: £25,000 at opening, up to £75,000 after three completed months, within the first year. Repaying does not restore the allowance. Business loans including starter debt are capped at £350,000. Total debt, including mortgages, is capped at £2 million.</p>')+'</div>'+
   (d26FreePlay()?line('Starter loan available',fmt(starter))+d27Button('Borrow '+fmt(Math.min(starter,V18.drawStep)||V18.drawStep)+' starter cash','d26BorrowStarter()',dead||!starter,'wide'):'')+
-  line('Business credit available',fmt(q.available))+d27Button('Borrow '+fmt(Math.min(q.available,V18.drawStep)||V18.drawStep),'borrow()',dead||!q.available,'wide'),'','d27-buy')+
+  line('Business credit available',fmt(q.available))+line('Room under total debt limit',fmt(q.overallRoom))+'<p>'+esc(q.reason)+'</p>'+d27Button('Borrow '+fmt(Math.min(q.available,V18.drawStep)||V18.drawStep),'borrow()',dead||!q.available,'wide'),'','d27-buy')+
  d27Panel('<div class="d27-with-info"><h3>Repay</h3>'+d27Info('repay','Repayment','<p>Repay up to £25,000 from available cash. Any scheduled loan repayments continue until the balance is cleared.</p>')+'</div>'+
   line('Loan balance',fmt(c.debt))+d27Button('Repay up to £25,000','repay()',dead||c.debt<=0||c.cash<=0,'wide'),'','d27-buy')+
  (c.loans||[]).filter(l=>l.purpose==='new-site').map(l=>d27Panel('<div class="d27-with-info"><h3>'+esc(regionOf(l.region).name)+' site mortgage</h3></div>'+
@@ -296,7 +297,7 @@ function d27Bank(){
 function d27Expansion(s){
  const c=state.player, q=d26FreePlay()?d26MortgageOffer(s):null, busy=s.projects.some(p=>p.type==='Expansion');
  return d27Buy('Site expansion',fmt(V18.extensionCost),EXPANSION_MONTHS+' months','+25,000 sq ft and one dock door','expand()',state.finished||busy||c.cash<V18.extensionCost,'extension','Cash purchase. Extra racking is separate. Monthly running costs increase by '+fmt(playerSiteOverhead({...s,sections:s.sections+1})-playerSiteOverhead(s))+'.',
-  d27Button('View estimated cost and impact',"investmentForecast('Expansion')",false,'wide quiet')+(q?'<div class="d27-cost"><b>25-year mortgage</b>'+d27Info('mortgage','Extension mortgage','<p>'+fmt(q.deposit)+' deposit, about '+fmt(q.payment)+'/month over 25 years. You need six profitable months in a row and sufficient cash and recurring profit.</p>'+(q.reasons.length?'<ul>'+q.reasons.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':'') )+'</div>'+
+  d27Button('View estimated cost and impact',"investmentForecast('Expansion')",false,'wide quiet')+(q?'<div class="d27-cost"><b>25-year mortgage</b>'+d27Info('mortgage','Extension mortgage','<p>'+fmt(q.deposit)+' deposit, about '+fmt(q.payment)+'/month over 25 years. You need 7 profitable months out of 9, including the last 2. Keep enough cash for the deposit and operating reserve. Recurring earnings must cover all loan payments by at least 1.5×.</p>'+(q.reasons.length?'<ul>'+q.reasons.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':'') )+'</div>'+
   d27Button('Use extension mortgage','d26ConfirmMortgage()',!q.available,'wide quiet'):''),'Buy extension','d21-site-expansion');
 }
 function d27PopupScene(index,key,source){
@@ -439,16 +440,16 @@ function d27Finances(){
  const c=state.player,r=c.last;
  const explain=d27Info('finance-help','How Finances works','<p>Profit includes the month’s interest but does not subtract loan principal repayments. Those reduce cash. Current cash can also change after the month closes when you buy, borrow or repay.</p><p>Revenue estimates on bids are not money already earned.</p>');
  const nav='<nav class="d27-choice" aria-label="Finance sections">'+[['trading','Trading'],['contracts','Contracts'],['company','Company']].map(([k,l])=>d27Choice(l,"d27FinanceSwitch(\'"+k+"\')",D27.financeView===k,'d27-fin-'+k)).join('')+'</nav>';
- const top=d27Panel('<h3>Profit &amp; cash</h3>'+d27Numbers([['Cash now',cash(c)],['Last month '+(r?.profit<0?'loss':'profit'),r?money(r.profit):'—'],['Loan balance',fmt(c.debt||0)]]),'','d27-fin-top');
+ const top=d27Panel('<h3>Profit &amp; cash</h3>'+d27Numbers([['Cash now',cash(c)],['Last month '+(r?.profit<0?'loss':r?.profitBeforeTax===undefined?'profit':'profit after tax'),r?money(r.profit):'—'],['Loan balance',fmt(c.debt||0)]]),'','d27-fin-top');
  let main='';
  if(D27.financeView==='trading'){
   if(!r)main=d27Panel('<h3>Monthly financial results</h3><p>Complete a month to see results.</p>','','d27-fin-card');
   else {
-   const costs=d22Drivers(r,c.history.at(-2)), revenue=(r.storage||0)+(r.handling||0), expense=-costs.filter(x=>x.value<0).reduce((n,x)=>n+x.value,0);
+   const costs=d22Drivers(r,c.history.at(-2)), revenue=(r.storage||0)+(r.handling||0), expense=-costs.filter(x=>x.value<0&&x.type!=='Tax').reduce((n,x)=>n+x.value,0);
    const body=costs.filter(x=>x.value).map(x=>'<tr><th scope="row">'+esc(x.name)+'</th><td>'+money(x.value)+'</td></tr>').join('');
-   main=d27Panel('<div class="d27-with-info"><h3>'+esc(monthName(r.month))+'</h3>'+d27Info('cost-help','Trading result','<p>Costs include labour, site overhead, safety, equipment, inspections, excess stock and missed move charges, and loan interest. Cash change also includes loan principal and investment.</p>')+'</div>'+
+   main=d27Panel('<div class="d27-with-info"><h3>'+esc(monthName(r.month))+'</h3>'+d27Info('cost-help','Trading result','<p>Costs include labour, site overhead, safety, equipment, inspections, excess stock and missed move charges, and loan interest. Corporation tax is 22% of positive monthly company profit, after interest. Loan principal and purchases do not reduce taxable profit. Cash change also includes loan principal and investment.</p>')+'</div>'+
     d27Numbers([['Revenue',fmt(revenue)],['Trading costs',fmt(expense)],['Moves completed',num(r.handled||0)+' / '+num(r.demand||0)]])+
-    '<details><summary>Monthly financial results</summary><table class="d27-fin-ledger">'+body+
+    '<details><summary>Monthly financial results</summary><table class="d27-fin-ledger">'+body+(r.profitBeforeTax===undefined?'':'<tr><th scope="row">Profit before tax</th><td>'+money(r.profitBeforeTax)+'</td></tr><tr><th scope="row">Profit after tax</th><td>'+money(r.profit)+'</td></tr>')+
     '<tr><th scope="row">Loan amount repaid, excluding interest</th><td>'+fmt(r.principal||0)+'</td></tr>'+
     '<tr><th scope="row">Pallet moves requested</th><td>'+num(r.demand||0)+'</td></tr><tr><th scope="row">Pallet moves completed</th><td>'+num(r.handled||0)+'</td></tr></table></details>'+
     '<details><summary>Revenue and profit trend</summary>'+trendChart()+'</details>'+

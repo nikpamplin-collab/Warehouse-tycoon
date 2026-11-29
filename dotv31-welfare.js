@@ -25,7 +25,9 @@ const DOT31Welfare=(()=>{
   if(s.peopleMood>before)s.peopleMoodTrend=1;
   return q;
  }
- // Welfare softens a fall; it does not boost mood every month or change its eventual level.
+ // Welfare cushions bad months and modestly lifts the level staff gravitate to.
+ // It cannot cancel out weak management, and the purchase boost still happens only once.
+ const moodSupport=s=>[0,.25,.55,.9][tier(s)];
  const damp=(s,delta)=>delta<0?delta*(1-cushion[tier(s)]):delta;
- return Object.freeze({options:Object.freeze(options.map(Object.freeze)),tier,installed,quote,buy,damp});
+ return Object.freeze({options:Object.freeze(options.map(Object.freeze)),tier,installed,quote,buy,damp,moodSupport});
 })();

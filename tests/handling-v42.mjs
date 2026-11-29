@@ -25,7 +25,7 @@ test('same 8,500 moves need five forklift operators rather than three; profit re
  assert.equal(g.run('covered.handled'),8500);
  assert.equal(g.run('covered.missedMoveCharge'),0);
  assert.equal(g.run('covered.labour+covered.mheCost-low.labour-low.mheCost'),6300);
- assert.equal(g.run('covered.profit-low.profit'),25777.5);
+ assert.equal(g.run('covered.profitBeforeTax-low.profitBeforeTax'),25777.5);
 });
 test('existing save keeps old handling for exactly one close and previews the new plan',()=>{
  const initial=game();
@@ -55,11 +55,11 @@ test('existing save keeps old handling for exactly one close and previews the ne
  g=boot(code,123,storage);
  assert.equal(g.run('state.month'),8);assert.equal(g.run('siteCapacity(selectedSite())'),9075);
  assert.equal(storage.get('warehouse_tycoon_dotv40'),old);
- assert.equal(g.run('key'),'warehouse_tycoon_dotv42');
+ assert.equal(g.run('key'),'warehouse_tycoon_dotv43');
 });
 test('new Cash Squeeze opens with paid forklifts and no transition grace',()=>{
  const g=boot(code,11);g.el('d25-mode').value='cash';setup(g);
- assert.equal(g.run('state.player.cash'),55000);
+ assert.equal(g.run('state.player.cash'),77000);
  assert.equal(g.run('dot19TruckCount(selectedSite(),state.month)'),2);
  assert.equal(g.run('dot17SiteOpsCosts(selectedSite()).mheCost'),1300);
  assert.equal(g.run('siteCapacity(selectedSite())'),3630);

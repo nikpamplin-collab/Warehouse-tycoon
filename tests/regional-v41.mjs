@@ -22,5 +22,5 @@ test('pending new depot shows groundworks, never an open floor tile, and has a c
  assert.match(g.run('art'),/data-regional-work-stage="groundworks"/);
  assert.match(g.run('art'),/data-regional-drive="0"/);
  assert.doesNotMatch(g.run('art'),/data-regional-floor-tile=/);
- assert.equal(g.run('key'),'warehouse_tycoon_dotv42');
+ assert.equal(g.run('key'),'warehouse_tycoon_dotv43');
 });

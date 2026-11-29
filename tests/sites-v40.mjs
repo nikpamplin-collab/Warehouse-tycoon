@@ -7,16 +7,16 @@ const game=()=>{const g=boot(app,30);setup(g);return g;};
 test('Northern England prices construction plus land and offers a separate 25-year site loan',()=>{
  const g=game();
  assert.equal(g.run("d40Quote('north').cost"),1250000);
- assert.equal(g.run("d40Quote('north').deposit"),312500);
- assert.equal(g.run("d40Quote('north').loan"),937500);
+ assert.equal(g.run("d40Quote('north').deposit"),375000);
+ assert.equal(g.run("d40Quote('north').loan"),875000);
  assert.equal(g.run("d40Quote('south').cost"),1750000);
  assert.equal(g.run("d40Order('north',true)"),false);
  assert.equal(g.run("d40Order('invalid',false)"),false);
- g.run('state.player.cash=700000;state.player.history=Array.from({length:6},()=>({profit:24000}))');
+ g.run('state.player.cash=700000;state.player.history=Array.from({length:9},()=>({profit:24000}))');
  assert.equal(g.run("d40Quote('north').mortgageOK"),true);
  assert.equal(g.run("d40Order('north',true)"),true);
- assert.equal(g.run('state.player.cash'),387500);
- assert.equal(g.run('state.player.debt'),937500);
+ assert.equal(g.run('state.player.cash'),325000);
+ assert.equal(g.run('state.player.debt'),875000);
  assert.equal(g.run('state.player.loans[0].months'),300);
  assert.equal(g.run('state.player.loans[0].purpose'),'new-site');
  assert.equal(g.run('state.player.loans[0].region'),'north');
@@ -29,14 +29,14 @@ test('Northern England prices construction plus land and offers a separate 25-ye
 
 test('site finance checks existing obligations, not just this payment or spot trading',()=>{
  const g=game();
- g.run("state.player.cash=900000;state.player.history=Array.from({length:6},()=>({profit:10000}));");
+ g.run("state.player.cash=900000;state.player.history=Array.from({length:9},()=>({profit:12000}));");
  assert.equal(g.run("d40Quote('north').mortgageOK"),true);
  g.run("d26Loan(state.player,750000,300,'extension')");
  assert.equal(g.run("d40Quote('north').mortgageOK"),false);
  assert.match(g.run("d40Quote('north').reasons.join(' ')"),/total monthly loan payments/);
  g.run("state.player.history.forEach(r=>{r.profit=20000;r.spotRevenue=18000})");
  assert.equal(g.run("d40Quote('north').mortgageOK"),false);
- g.run("state.player.history.forEach(r=>{r.profit=30000;r.spotRevenue=0});state.player.cash=312500;");
+ g.run("state.player.history.forEach(r=>{r.profit=40000;r.spotRevenue=0});state.player.cash=375000;");
  assert.equal(g.run("d40Quote('north').mortgageOK"),false);
  assert.match(g.run("d40Quote('north').reasons.join(' ')"),/operating reserve/);
 });

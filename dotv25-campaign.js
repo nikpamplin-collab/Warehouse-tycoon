@@ -16,7 +16,7 @@ function d25Start(){
  const deal=(id,name,spaces,moves,storage,handling,start,end)=>({id,name,spaces,moves,storage,handling,start,end,segment:'Industrial',variableVolume:false});
  s.racks=kind==='cash'?3:kind==='peak'?7:8;
  s.staff=2;s.shiftStaff=[2,0,0];s.hs=true;
- c.cash=kind==='cash'?55000:kind==='peak'?140000:195000;
+ c.cash=kind==='cash'?77000:kind==='peak'?140000:195000;
  s.contracts=[deal('scenario-base','Trent Wholesale',kind==='cash'?800:900,2400,kind==='cash'?34:29,8,1,kind==='cash'?4:16)];
  if(kind==='cash'){
   s.mheTrucks=2; // Inherited leases cover opening work while you plan for the handover.

@@ -7,8 +7,9 @@ test('the first missed move costs £5, including below the reputation threshold'
   runSite=()=>({storage:750,handling:495,rent:100,labour:100,hs:0,incidentCost:0,overflowCost:0,forecast:140,demand:100,capacity:99,handled:99,missed:1,spaces:120,profit:1045});
   var r=companyMonth(c,1);`);
  assert.equal(g.run('r.missedMoveCharge'),5);
- assert.equal(g.run('r.profit'),1040);
- assert.equal(g.run('c.cash-cashBefore'),1040);
+ assert.equal(g.run('r.profitBeforeTax'),1040);
+ assert.equal(g.run('r.profit'),811.20);
+ assert.equal(g.run('Math.round((c.cash-cashBefore)*100)/100'),811.20);
  assert.equal(g.run('c.rep'),g.run('openingReputation'));
  g.run('report([],[])');assert.match(g.el('dialog').innerHTML,/Missed move charge: £5 \(£5 per move\)/);
  g.run('go("history")');assert.match(g.u(),/Missed pallet move charge/);

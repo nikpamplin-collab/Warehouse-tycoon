@@ -15,11 +15,11 @@ try{
   const nav=name=>p.locator('#tabs').getByRole('button',{name,exact:true});
   await p.goto('http://127.0.0.1:'+server.address().port+'/game/');
   await p.locator('#newBusiness').fill('Northern expansion');await btn('Start playing').click();
-  await p.evaluate(()=>{state.player.cash=1500000;state.player.history=Array.from({length:6},()=>({profit:24000}));save();});
+  await p.evaluate(()=>{state.player.cash=1500000;state.player.history=Array.from({length:9},()=>({profit:24000}));save();});
   await nav('Invest').click();
   await p.getByRole('combobox',{name:'Choose a warehouse or territory'}).selectOption('region:north');
   assert.equal(await btn('Open warehouse').isEnabled(),true);
-  await p.getByText('£1,250,000',{exact:true}).waitFor();await p.getByText('£312,500',{exact:true}).waitFor();
+  await p.getByText('£1,250,000',{exact:true}).waitFor();await p.getByText('£375,000',{exact:true}).waitFor();
   await btn('Use site mortgage').click();
   const d=p.getByRole('dialog',{name:'Build in Northern England?'});
   await d.getByText(/starting when you complete this month/).waitFor();

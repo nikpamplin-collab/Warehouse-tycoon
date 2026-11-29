@@ -62,6 +62,6 @@ test('Unoccupied territories offer opening only in Investment; bank controls rem
  assert.equal(g.run('selected'),'south');
  const cash=g.run('state.player.cash');
  g.run('borrow()');assert.equal(g.run('state.player.cash'),cash);
- g.run('state.player.sites[0].ownedExtensions=1;state.player.history=Array.from({length:6},()=>({profit:10000}));borrow()');assert.equal(g.run('state.player.cash'),cash+25000);
+ g.run('state.player.sites[0].ownedExtensions=1;state.player.history=Array.from({length:9},()=>({profit:10000}));borrow()');assert.equal(g.run('state.player.cash'),cash+25000);
  g.run('repay()');assert.equal(g.run('state.player.cash'),cash);
 });

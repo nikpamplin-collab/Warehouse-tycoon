@@ -29,12 +29,12 @@ test('one-month jobs keep existing saved identity and tender filter does not cla
 });
 test('£500k cash can fund the deposit but undrawn credit is not cash',()=>{
  const g=boot(code);setup(g);
- g.run(`state.player.history=Array.from({length:6},()=>({profit:20000}));state.player.cash=500000`);
+ g.run(`state.player.history=Array.from({length:9},()=>({profit:20000}));state.player.cash=500000`);
  assert.equal(g.run('d26MortgageOffer(selectedSite()).available'),true);
- assert.match(g.run('d26MortgageCard(selectedSite())'),/Cash now: £500,000 · cash after deposit: £250,000/);
- g.run('d26TakeMortgage()');assert.equal(g.run('state.player.cash'),250000);
+ assert.match(g.run('d26MortgageCard(selectedSite())'),/Cash now: £500,000 · cash after deposit: £200,000/);
+ g.run('d26TakeMortgage()');assert.equal(g.run('state.player.cash'),200000);
  const g2=boot(code);setup(g2);
- g2.run(`state.player.history=Array.from({length:6},()=>({profit:20000}));state.player.sites[0].ownedExtensions=1;state.player.cash=190000`);
+ g2.run(`state.player.history=Array.from({length:9},()=>({profit:20000}));state.player.sites[0].ownedExtensions=1;state.player.cash=190000`);
  assert.ok(g2.run('v18LoanOffer(state.player).available')>310000);
  assert.equal(g2.run('d26MortgageOffer(selectedSite()).available'),false);
 });

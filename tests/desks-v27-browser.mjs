@@ -57,8 +57,8 @@ try{
   await btn('Borrowing').click();old=await saved();await btn('Borrow £25,000 starter cash').click();assert.equal((await saved()).player.cash,old.player.cash+25000);
   await btn('Repay up to £25,000').click();assert.equal((await saved()).player.cash,old.player.cash);
   await btn('Fire protection').click();assert.ok(await btn('Buy roof sprinklers').isDisabled());
-  await btn('Racking & docks').click();await p.evaluate(()=>{state.player.history=Array.from({length:6},()=>({profit:20000}));state.player.cash=400000;render();});
-  await btn('Use extension mortgage').click();await btn('Confirm mortgage').click();assert.equal((await saved()).player.cash,150000);
+  await btn('Racking & docks').click();await p.evaluate(()=>{state.player.history=Array.from({length:9},()=>({profit:20000}));state.player.cash=400000;render();});
+  await btn('Use extension mortgage').click();await btn('Confirm mortgage').click();assert.equal((await saved()).player.cash,100000);
   if(width===390)await p.screenshot({path:'/tmp/wt27-invest.png',fullPage:true});
   await nav('Rivals').click();await noOverflow();
   const pair=p.locator('.d27-compare-table');assert.ok((await pair.boundingBox()).width<=width-12);
@@ -277,7 +277,7 @@ try{
   assert.deepEqual(errors,[]);await ctx.close();console.log('PASS welfare purchase, upgrade credits, immediate mood, each SVG tier and Home to Invest routing');
  }
  if(process.env.WT_V30_FOLDER){
-  const ctx=await browser.newContext();const p=await ctx.newPage(),oldKey='warehouse_tycoon_dotv30',newKey='warehouse_tycoon_dotv42';
+  const ctx=await browser.newContext();const p=await ctx.newPage(),oldKey='warehouse_tycoon_dotv30',newKey='warehouse_tycoon_dotv43';
   base=process.env.WT_V30_FOLDER;await p.goto(url);await p.locator('#newBusiness').fill('Saved v30 company');await p.getByRole('button',{name:'Start playing'}).click();
   await p.evaluate(()=>{const s=selectedSite();DOT30People.hire(state,s,'ops',DOT30People.pool(state,s,'ops')[0].id);s.peopleMood=4.4;save();});
   const old=await p.evaluate(k=>localStorage.getItem(k),oldKey);assert.ok(old);
@@ -289,7 +289,7 @@ try{
   await ctx.close();base=root;console.log('PASS v30 → v31 → v30, named team and mood preserved');
  }
  if(process.env.WT_V29_FOLDER){
-  const ctx=await browser.newContext();const p=await ctx.newPage(),oldKey='warehouse_tycoon_dotv29',newKey='warehouse_tycoon_dotv42';
+  const ctx=await browser.newContext();const p=await ctx.newPage(),oldKey='warehouse_tycoon_dotv29',newKey='warehouse_tycoon_dotv43';
   base=process.env.WT_V29_FOLDER;await p.goto(url);await p.locator('#newBusiness').fill('Saved v29 company');await p.getByRole('button',{name:'Start playing'}).click();
   await p.evaluate(()=>{Object.assign(selectedSite(),{managers:2,hs:true,stockController:true});save();});
   const old=await p.evaluate(k=>localStorage.getItem(k),oldKey);assert.ok(old);
@@ -304,7 +304,7 @@ try{
   await ctx.close();base=root;console.log('PASS v29 → v31 → v29, original save and managers preserved');
  }
  if(process.env.WT_V28_FOLDER){
-  const ctx=await browser.newContext();const p=await ctx.newPage(),oldKey='warehouse_tycoon_dotv28',newKey='warehouse_tycoon_dotv42';
+  const ctx=await browser.newContext();const p=await ctx.newPage(),oldKey='warehouse_tycoon_dotv28',newKey='warehouse_tycoon_dotv43';
   base=process.env.WT_V28_FOLDER;await p.goto(url);await p.locator('#newBusiness').fill('Saved v28 company');
   await p.getByRole('button',{name:'Start playing'}).click();
   await p.evaluate(()=>{Object.assign(selectedSite(),{sections:4,racks:20,facilityDocks:2});save();});
@@ -322,7 +322,7 @@ try{
  if(legacy){
   const ctx=await browser.newContext();const p=await ctx.newPage();base=legacy;
   await p.goto(url);await p.locator('#newBusiness').fill('Migrating v25');await p.locator('#newSite').fill('Original warehouse');await p.getByRole('button',{name:'Start playing'}).click();
-  const v25key='warehouse_tycoon_dotv25', v31key='warehouse_tycoon_dotv42';
+  const v25key='warehouse_tycoon_dotv25', v31key='warehouse_tycoon_dotv43';
   const v25=await p.evaluate(k=>localStorage.getItem(k),v25key);assert.ok(v25);
   base=root;await p.goto(url+'?fresh=v28');await p.locator('#d27-home-title').waitFor();
   assert.equal((await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),v31key)).player.name,'Migrating v25');
@@ -331,7 +331,7 @@ try{
   await ctx.close();console.log('PASS v25 → v31 → v25, independent saves');
  }
  if(process.env.WT_V27_FOLDER){
-  const ctx=await browser.newContext();const p=await ctx.newPage(), oldKey='warehouse_tycoon_dotv27', newKey='warehouse_tycoon_dotv42';
+  const ctx=await browser.newContext();const p=await ctx.newPage(), oldKey='warehouse_tycoon_dotv27', newKey='warehouse_tycoon_dotv43';
   base=process.env.WT_V27_FOLDER;await p.goto(url);await p.locator('#newBusiness').fill('Saved v27 company');
   await p.getByRole('button',{name:'Start playing'}).click();
   const old=await p.evaluate(k=>localStorage.getItem(k),oldKey);assert.ok(old);
