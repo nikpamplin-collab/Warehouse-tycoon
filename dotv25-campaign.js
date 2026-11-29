@@ -16,9 +16,12 @@ function d25Start(){
  const deal=(id,name,spaces,moves,storage,handling,start,end)=>({id,name,spaces,moves,storage,handling,start,end,segment:'Industrial',variableVolume:false});
  s.racks=kind==='cash'?3:kind==='peak'?7:8;
  s.staff=2;s.shiftStaff=[2,0,0];s.hs=true;
- c.cash=kind==='cash'?45000:kind==='peak'?140000:195000;
+ c.cash=kind==='cash'?55000:kind==='peak'?140000:195000;
  s.contracts=[deal('scenario-base','Trent Wholesale',kind==='cash'?800:900,2400,kind==='cash'?34:29,8,1,kind==='cash'?4:16)];
- if(kind==='cash')s.contracts.push(deal('scenario-successor','Midlands Components',950,4500,29,9,5,14));
+ if(kind==='cash'){
+  s.mheTrucks=2; // Inherited leases cover opening work while you plan for the handover.
+  s.contracts.push(deal('scenario-successor','Midlands Components',950,4500,29,9,5,14));
+ }
  if(kind==='peak')s.contracts.push(deal('scenario-peak','Fosse Retail peak',900,4400,25,7,3,5));
  if(kind==='region'){
   const n=site('north');n.name='Pennine DC';Object.assign(n,{racks:7,staff:2,shiftStaff:[2,0,0],hs:true});
@@ -61,7 +64,7 @@ function d25Challenge(){
  const active=state.challenge,brief=active&&D25_SCENARIOS[active.kind];
  if(!brief)return '';
  const a=active.result||d25Evaluation(state);
- return '<section class="d22-card" aria-label="Scenario progress"><h2>'+brief.name+'</h2><p>'+esc(brief.goal)+'</p><b>'+(a.ended?(a.won?'Target met':'Target missed')+' · '+a.score+'/100':a.played+'/'+brief.turns+' months completed')+'</b><p>'+esc(a.detail)+'</p>'+(a.ended?'<small>Your score is recorded. Continue freely or start another challenge from the reset controls.</small>':'')+'</section>';
+ return '<section class="d22-card" aria-label="Scenario progress"><h2>'+brief.name+'</h2><p>'+esc(brief.goal)+'</p>'+(active.kind==='cash'&&!a.ended?'<p>Check your opening forklift leases and plan for Midlands Components before month 5.</p>':'')+'<b>'+(a.ended?(a.won?'Target met':'Target missed')+' · '+a.score+'/100':a.played+'/'+brief.turns+' months completed')+'</b><p>'+esc(a.detail)+'</p>'+(a.ended?'<small>Your score is recorded. Continue freely or start another challenge from the reset controls.</small>':'')+'</section>';
 }
 let d25BidFilter='all';
 function d25SetFilter(mode){d25BidFilter=mode==='fit'?'fit':'all';render();document.getElementById('d25-bid-'+d25BidFilter)?.focus();}

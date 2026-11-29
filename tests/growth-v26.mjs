@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {compile,boot,setup} from './runtime.mjs';
+import {compile,boot,setup,planHandling} from './runtime.mjs';
 const code=compile(new URL('..',import.meta.url).pathname);
 const play=(seed=91,store)=>{const g=boot(code,seed,store);if(!store)setup(g);return g;};
 test('starter loans are available in month one, finite, amortising and not reusable',()=>{
@@ -73,22 +73,21 @@ test('v25 save imports without being overwritten and challenge funding stays unc
 test('free play can finance growth through regular bidding, trading and saving',()=>{
  for(const seed of [31,41,51]){
   const g=play(seed);
-  const result=g.run(`(()=>{
+  const result=g.run(planHandling+`(()=>{
    const c=state.player,s=selectedSite();let financed=0;
    for(let m=1;m<=36&&!state.finished;m++){
-    if(m===1){d26BorrowStarter();for(let i=0;i<5;i++)buyRack();hs();dot17ToggleSiteOps('stock');}
+    if(m===1){for(let i=0;i<5;i++)buyRack();hs();dot17ToggleSiteOps('stock');}
     if(m===2)for(let i=0;i<4;i++)buyRack();
+    if(c.cash<75000&&d26StarterAvailable(c)>0)d26BorrowStarter();
     if(financed&&m===financed+6)for(let i=0;i<5;i++)buyRack();
-    const tenders=state.tenders.filter(t=>availableSite(c,t)&&t.region==='mid').sort((a,b)=>b.spaces-a.spaces);
+    const tenders=state.tenders.filter(t=>availableSite(c,t)&&t.region==='mid'&&t.start===m+1).sort((a,b)=>b.spaces-a.spaces);
     const live=contracts(s,m+1);
     let booked=live.reduce((a,k)=>a+k.spaces,0),moves=live.reduce((a,k)=>a+k.moves,0);
     for(const t of tenders){
-     if(t.spot||t.spaces+booked>siteSpace(s))continue;
-     state.bids[t.id]={storage:11,handling:4.25};booked+=t.spaces;moves+=t.moves;
+     if(t.spot||t.spaces+booked>siteSpace(s)||!planHandling(s,moves+t.moves))continue;
+     state.bids[t.id]={storage:13,handling:5};booked+=t.spaces;moves+=t.moves;
     }
-    const n=Math.max(1,Math.ceil(moves/2900));
-    s.staffPlan={count:n,shifts:[Math.min(n,5),Math.max(0,n-5),0],effective:m+1};
-    s.mhePlan={count:n,effective:m+1};
+    saveHandling(s,planHandling(s,moves));
     const q=d26MortgageOffer(s);
     if(!financed&&q.available&&c.cash>=q.deposit+q.reserve+75000){financed=m;d26TakeMortgage();}
     nextMonth(true);

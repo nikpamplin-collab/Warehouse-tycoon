@@ -24,6 +24,7 @@ function d23Signals(){
  const bids=state.tenders.filter(t=>!state.bids[t.id]&&(t.national?d34Unlocked()&&d34Check(c,t,d34Default(t)).ok:!!availableSite(c,t))).length;
  if(bids)out.push(bids+' tender'+(bids===1?' fits':'s fit')+' your storage and you haven’t bid yet.');
  if(Object.keys(state.bids).length)out.push('You’re awaiting bid results.');
+ if(d42RateFactor(m)===2)out.push('New handling rates start next month. Review your roster first.');
  const due=c.sites.some(s=>s.projects.some(p=>p.remaining<=1)||s.staffPlan?.effective===m+1||s.mhePlan?.effective===m+1);
  if(due)out.push('A staffing, equipment or building change is due this month.');
  if(c.cash<2*playerRecurringCosts(c))out.push('Cash reserve is below two months of recurring costs.');

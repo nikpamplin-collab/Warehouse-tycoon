@@ -1,7 +1,8 @@
-# DOTv42 · Billable handling trial (not for production)
+# DOTv42 · Regional landscape and handling economics
 
-- Player manual, forklift and staffed automation capacity now use 6, 11 and 15 billable movements per roster hour respectively. A receipt or despatch is counted once. These are planning rates that allow for internal work, not rates for individual forklift tasks.
-- The model retains 165 roster hours, so it does not also apply the separate 120-hour proposal. One operator corresponds to 990 manual / 1,815 forklift / 2,475 automated monthly moves before other limits.
-- Dock capacity (30 per door per hour), wages, forklift lease charges, contracts, rival economics and existing save identity are unchanged. Staff and truck changes still have a one-month lead.
-- At 8,500 steady moves, five Midlands forklift operators on one shift can do the work (9,075 capacity). Three can do 5,445. Compared to the old rates with three operatives and three trucks, full service now costs an extra £6,300 per month in this setup.
-- Production gate: historical scripted trading plans and one scenario win test fail at the new rates. The capacity change is staged for review, not cleared to replace the live build. Audit the starter and challenge economics before deployment; do not reinterpret those failures as maths-test failures.
+- Home's region view has connected roads and loading yards, scaled warehouses and staged construction. It includes the DOTv41 rebuild.
+- The player's manual, forklift and staffed automation rates are 6, 11 and 15 billable moves per hour respectively. A receipt or despatch counts once. The model retains 165 roster hours, so the separate 120-hour proposal is not deducted on top.
+- Dock rates, experienced rivals, wages, forklift lease charges, contract tariffs and staffing lead times are unchanged.
+- Existing saves are copied forward, with the original save kept for rollback. The imported save closes one last month at the old handling rates. Ops Office previews the new rates, and a notice in Ops and Complete Month prompts you to save staffing and truck changes for next month. Multi-month skipping is disabled for that transition month. New games use the new rates immediately.
+- A new Cash Squeeze game starts with two inherited leased forklifts (normal lease fees apply) and £55,000 opening cash. Its eight-month goal, inherited contracts, and incident risks are unchanged. Existing challenges keep their original setup.
+- Engine checks include strategy replays for all three challenges, multi-site trade and free-play growth. A separate 18-seed Midlands replay funded and commissioned extensions using the existing suggested bid prices and a roster that covered the work.

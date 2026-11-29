@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {compile,boot,setup} from './runtime.mjs';
+import {compile,boot,setup,planHandling} from './runtime.mjs';
 const code=compile(new URL('..',import.meta.url).pathname);
 function challenge(kind,seed=21){const g=boot(code,seed);g.el('d25-mode').value=kind;setup(g);return g;}
 test('three scenarios have unique, attainable targets under existing trading rules',()=>{
@@ -13,12 +13,17 @@ test('three scenarios have unique, attainable targets under existing trading rul
  peak.run(`for(let i=1;i<=6&&!state.finished;i++){const s=selectedSite();s.stockController=true;if(i===2){s.staffPlan={count:5,shifts:[3,2,0],effective:3};s.mhePlan={count:3,effective:3};}nextMonth(true);}`);
  assert.equal(peak.run('state.challenge.result.won'),true);
  const region=challenge('region',21);
- region.run(`for(let m=1;m<=10&&!state.finished;m++){
-  for(const s of state.player.sites){s.stockController=true;const demand=contracts(s,m+1).reduce((a,k)=>a+k.moves,0),n=Math.max(2,Math.ceil(demand/1720));s.staffPlan={count:n,shifts:[Math.min(n,4),Math.max(0,n-4),0],effective:m+1};s.mhePlan={count:Math.max(0,n-2),effective:m+1};}
-  const t=state.tenders.filter(t=>t.region==='north'&&!t.spot&&availableSite(state.player,t)).sort((a,b)=>(b.spaces*12+b.moves*4.2)-(a.spaces*12+a.moves*4.2))[0];
-  if(t)state.bids[t.id]={storage:12,handling:4.2};nextMonth(true);
+ region.run(planHandling+`for(let m=1;m<=10&&!state.finished;m++){
+  const t=state.tenders.filter(t=>t.region==='north'&&!t.spot&&availableSite(state.player,t)).sort((a,b)=>b.spaces-a.spaces)[0];
+  if(t)state.bids[t.id]={storage:12,handling:4.2};
+  for(const s of state.player.sites){
+   s.stockController=true;
+   const demand=contracts(s,m+1).reduce((a,k)=>a+k.moves,0)+(s.region==='north'&&t?t.moves:0);
+   saveHandling(s,planHandling(s,demand));
+  }
+  nextMonth(true);
  }`);
- assert.equal(region.run('state.challenge.result.won'),true);
+ assert.equal(region.run('state.challenge.result.won'),true,region.run('JSON.stringify(state.challenge.result)'));
  assert.match(region.run('d25Challenge()'),/Target met/);
  const recorded=region.run('JSON.stringify(state.challenge.result)');region.run('nextMonth(true)');
  assert.equal(region.run('JSON.stringify(state.challenge.result)'),recorded);
@@ -42,17 +47,17 @@ test('fit shortlist keeps placed bids and is read-only',()=>{
 test('three-year lean depot and multi-site specialists can both trade profitably',()=>{
  for(const [kind,sites] of [['peak',1],['region',2]])for(const seed of [11,21,31]){
   const g=challenge(kind,seed);
-  g.run(`for(let m=1;m<=36&&!state.finished;m++){
+  g.run(planHandling+`for(let m=1;m<=36&&!state.finished;m++){
    for(const s of state.player.sites){s.stockController=true;const moves=contracts(s,m+1).reduce((a,k)=>a+k.moves,0);
-    const n=Math.min(12,Math.max(2,Math.ceil(moves/2900)));s.staffPlan={count:n,shifts:[Math.min(n,3),Math.max(n-3,0),0],effective:m+1};
-    s.mhePlan={count:n,effective:m+1};
-    const t=state.tenders.filter(t=>t.region===s.region&&availableSite(state.player,t)).sort((a,b)=>Number(!!b.spot)-Number(!!a.spot)||b.spaces-a.spaces)[0];
-    if(t)state.bids[t.id]=t.spot?{storage:18,handling:6.25}:{storage:11.5,handling:4.25};
+    let t=state.tenders.filter(t=>t.region===s.region&&t.start===m+1&&availableSite(state.player,t)).sort((a,b)=>b.spaces-a.spaces)
+     .find(t=>planHandling(s,moves+t.moves));
+    if(t)state.bids[t.id]={storage:tenderDefault(t,'storage')*.98,handling:tenderDefault(t,'handling')*.98};
+    saveHandling(s,planHandling(s,moves+(t?.moves||0)));
    }
    nextMonth(true);
   }`);
   assert.equal(g.run('state.month'),37);
   assert.equal(g.run('state.player.sites.length'),sites);
-  assert.ok(g.run('rolling(state.player).profit>0 && state.player.cash>0'));
+  assert.ok(g.run('rolling(state.player).profit>0 && state.player.cash>0'),kind+' '+seed+' '+g.run('JSON.stringify({rolling:rolling(state.player),cash:state.player.cash})'));
  }
 });

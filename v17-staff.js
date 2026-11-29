@@ -6,6 +6,8 @@ const DOT19_OPS=Object.freeze({
   shifts:['Days','Lates','Nights'], premiums:[1,1.10,1.20],
   ciMonths:24, ciLimit:3
 });
+// Existing saves close one last month on the old rates; forward plans use the new rates.
+const d42RateFactor=(month,g=state)=>g?.handlingGraceMonth===month?2:1;
 const DOT17_WORK=Object.freeze({stockControlCost:3000,shortageRate:350,shortageCap:28000});
 const dot19Int=(value)=>Number.isSafeInteger(value)&&value>0?value:0;
 const dot19Total=(values)=>values.reduce((n,x)=>n+x,0);
@@ -96,7 +98,7 @@ function dot19Lanes(s,m) {
 function dot19ShiftPlan(s,m,roster=dot19Roster(s),trucks=dot19TruckCount(s,m),lanes=dot19Lanes(s,m)) {
   return roster.map((staff,i)=>{
     const automation=Math.min(staff,lanes.length),mhe=Math.min(staff-automation,trucks),manual=staff-automation-mhe;
-    const workforce=DOT19_OPS.hours*((manual*DOT19_OPS.manual+mhe*DOT19_OPS.mhe)*(s.ci??1)+DOT19_OPS.auto*dot19Total(lanes.slice(0,automation)));
+    const workforce=d42RateFactor(m)*DOT19_OPS.hours*((manual*DOT19_OPS.manual+mhe*DOT19_OPS.mhe)*(s.ci??1)+DOT19_OPS.auto*dot19Total(lanes.slice(0,automation)));
     const dock=staff>0?DOT17Facilities.doorCount(s)*DOT19_OPS.hours*30:0;
     return {i,staff,manual,mhe,automation,workforce,dock};
   });

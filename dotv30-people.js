@@ -63,7 +63,7 @@ const DOT30People=(()=>{
  }
  function snapshot(s,m,r){
   const hours=dot19Total(dot19Roster(s))*DOT19_OPS.hours;
-  const kit=[...dot19Roster(s),dot19TruckCount(s,m),...dot19Lanes(s,m),Math.round((s.ci||1)*10000),DOT17Facilities.doorCount(s)].join(':');
+  const kit=[...dot19Roster(s),dot19TruckCount(s,m),...dot19Lanes(s,m),Math.round((s.ci||1)*10000),DOT17Facilities.doorCount(s),...(d42RateFactor(m)===1?['billable-v42']:[])].join(':');
   return {month:m,kit,hours,demand:Math.round(r.demand),handled:Math.round(r.handled)};
  }
  function record(s,m,r){

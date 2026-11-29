@@ -30,8 +30,11 @@ function d27ModalKey(e){
 function d27ShowInfo(source,id){const item=D27.info.get(id);if(item)d27Modal(item.title,item.detail,source);}
 function d27Complete(source){
  const extra=(state.eventOffer?d27Button('Choose response','d27Close(false);showEvent()'):'')+d25Challenge()+(!state.finished&&!d23Signals().length?d27Button('Skip up to 3 quiet months','d27Close(false);d23Advance()',false,'quiet'):'');
- d27Modal('Complete '+monthName(state.month),d31Checklist()+
+ d27Modal('Complete '+monthName(state.month),d42Notice()+d31Checklist()+
    d27Button('Complete month','d27Close(false);nextMonth()',state.finished)+extra,source);
+}
+function d42Notice(){
+ return d42RateFactor(state.month)===2?'<p class="d29-shift-warning" role="status">New handling rates start next month. This month uses the old rates. Save your next month’s staffing and forklift plan in Ops Office.</p>':'';
 }
 function d31RoundChecks(){
  const c=state.player,m=state.month, tenders=state.tenders, sites=c.sites;
@@ -179,7 +182,7 @@ function d27OpsPanel(s){
  }).join('');
  const warning=uneven&&ops.demand>ops.future&&ops.future<Math.min(dock,handling)?
   '<p class="d29-shift-warning" role="status">An imbalance in shift staffing limits how many pallets you can move.</p>':'';
- return '<div class="d35-capacity"><h3 id="d15-operations">Capacity next month</h3>'+d27Panel(table+warning)+'</div>'+
+ return '<div class="d35-capacity"><h3 id="d15-operations">Capacity next month</h3>'+d27Panel(d42Notice()+table+warning)+'</div>'+
    '<div class="d30-mood-head"><h3>People &amp; equipment</h3>'+d30Mood(s)+'</div>'+d27Panel(rows+'<div class="d27-cost"><span>Labour + trucks / month</span><strong>'+fmt(ops.plannedCost)+'</strong></div>'+
    d27Button(unsaved?'Save for next month':planned?'Plan saved for next month':'No changes to save','d21ApplyOps()',!unsaved||state.finished,'wide'));
 }

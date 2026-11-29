@@ -25,3 +25,33 @@ export function setup(g,name='Amber Pallet Co',site='Mercia DC'){
  g.el('newBusiness').value=name;g.el('newSite').value=site;g.run('startConfiguredGame()');
  assert.equal(g.run('state.player.name'),name);
 }
+
+// Test strategy uses the real preview to price the cheapest staffed roster and equipment
+// that covers a gross forecast, including the volume from any bids still to be awarded.
+export const planHandling = `
+function planHandling(s,moves,cushion=1.17){
+ const m=state.month+1,c=state.player,p=d21Projection(s),lanes=dot19Lanes(p,m);
+ const demand=Math.ceil(moves*cushion);
+ let best;
+ for(let total=0;total<=24;total++){
+  if(best&&total*dot19DayPay(s)>best.cost)break;
+  const eff=managementPenalty(c,{...p,staff:total});
+  for(let late=0;late<=Math.floor(total/2);late++){
+   const day=total-late, roster=[day,late,0];
+   for(let trucks=0;trucks<=day;trucks++){
+    const cost=dot19Payroll({...p,staff:total,shiftStaff:roster})+trucks*DOT19_OPS.lease;
+    if(best&&cost>=best.cost)break;
+    if(dot19Capacity(p,m,eff,roster,trucks,lanes)<demand)continue;
+    best={total,roster,trucks,cost};
+   }
+  }
+ }
+ return best;
+}
+function saveHandling(s,plan){
+ if(!plan)throw Error('Test strategy did not find a viable roster');
+ const m=state.month+1;
+ s.staffPlan={count:plan.total,shifts:plan.roster,effective:m};
+ s.mhePlan={count:plan.trucks,effective:m};
+}
+`;
