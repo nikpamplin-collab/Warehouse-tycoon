@@ -16,7 +16,7 @@ test('exactly six non-blocking checks are confined to the Complete month modal',
 test('checks distinguish action taken, review needed and no action recorded',()=>{
  const g=start();g.run(`
   const m=state.month;
-  Object.assign(s,{racks:9,staff:7,shiftStaff:[6,1,0],mheTrucks:6,projects:[],contracts:[{id:'anchor',name:'Anchor Retail',start:m,end:m+1,spaces:2400,moves:12000,storage:15,handling:5}]});
+  Object.assign(s,{racks:9,managers:1,staff:7,shiftStaff:[6,1,0],mheTrucks:6,projects:[],contracts:[{id:'anchor',name:'Anchor Retail',start:m,end:m+1,spaces:2400,moves:12000,storage:15,handling:5}]});
   const bid={id:'renew-'+m+'-anchor',name:'Anchor Retail · renewal',start:m+2,region:s.region,spaces:2400,moves:12000};
   const other={id:'extra',name:'Extra',start:m+2,region:s.region,spaces:50,moves:200};
   state.tenders=[bid,other];state.bids={};

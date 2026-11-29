@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {compile,boot,setup} from './runtime.mjs';
 const code=compile(new URL('..',import.meta.url).pathname);
-function game(){const g=boot(code,123);setup(g);g.run('var s=selectedSite();s.ci=1;s.staff=1;s.shiftStaff=[1,0,0];s.mheTrucks=0;s.racks=9;');return g;}
+function game(){const g=boot(code,123);setup(g);g.run('var s=selectedSite();s.ci=1;s.managers=1;s.staff=1;s.shiftStaff=[1,0,0];s.mheTrucks=0;s.racks=9;');return g;}
 test('billable hourly rates halve player handling only; docks and pay stay unchanged',()=>{
  const g=game();
  assert.equal(g.run('siteCapacity(s)'),990);
@@ -62,7 +62,7 @@ test('new Cash Squeeze opens with paid forklifts and no transition grace',()=>{
  assert.equal(g.run('state.player.cash'),77000);
  assert.equal(g.run('dot19TruckCount(selectedSite(),state.month)'),2);
  assert.equal(g.run('dot17SiteOpsCosts(selectedSite()).mheCost'),1300);
- assert.equal(g.run('siteCapacity(selectedSite())'),3630);
+ assert.equal(g.run('siteCapacity(selectedSite())'),3449);
  assert.equal(g.run('d42Notice()'),'');
  assert.match(g.run('d25Challenge()'),/£125,000/);
 });

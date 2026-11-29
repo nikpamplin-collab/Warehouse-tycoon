@@ -5,7 +5,7 @@ import {boot,compile,setup} from './runtime.mjs';
 const script=compile(fileURLToPath(new URL('..',import.meta.url)));
 function start(roster,moves){
  const g=boot(script);setup(g);
- g.run(`const s=selectedSite(),roster=${JSON.stringify(roster)};Object.assign(s,{sections:1,racks:9,staff:roster.reduce((n,x)=>n+x,0),shiftStaff:roster,mheTrucks:6,automationAssets:[],projects:[],ci:1});delete s.staffPlan;delete s.mhePlan;s.contracts=[{start:state.month,end:state.month+6,spaces:2400,moves:${moves}}];D21.drafts.clear();`);
+ g.run(`const s=selectedSite(),roster=${JSON.stringify(roster)};Object.assign(s,{sections:1,racks:9,managers:1,staff:roster.reduce((n,x)=>n+x,0),shiftStaff:roster,mheTrucks:6,automationAssets:[],projects:[],ci:1});delete s.staffPlan;delete s.mhePlan;s.contracts=[{start:state.month,end:state.month+6,spaces:2400,moves:${moves}}];D21.drafts.clear();`);
  return g;
 }
 const rendered=g=>g.run('d27OpsPanel(s)');

@@ -199,7 +199,7 @@ try{
   const ctx=await browser.newContext({viewport:{width:320,height:640},hasTouch:true,isMobile:true});
   const p=await ctx.newPage();const btn=n=>p.getByRole('button',{name:n,exact:true});
   await p.goto(url);await p.locator('#newBusiness').fill('Ops fix');await btn('Start playing').click();
-  await p.evaluate(()=>{const s=selectedSite();Object.assign(s,{sections:1,racks:9,staff:7,shiftStaff:[6,1,0],mheTrucks:6,automationAssets:[],projects:[],ci:1});
+  await p.evaluate(()=>{const s=selectedSite();Object.assign(s,{sections:1,racks:9,managers:1,staff:7,shiftStaff:[6,1,0],mheTrucks:6,automationAssets:[],projects:[],ci:1});
    s.contracts=[{start:state.month,end:state.month+6,spaces:2400,moves:12000}];});
   await p.locator('#tabs').getByRole('button',{name:'Ops Office',exact:true}).click();
   const row=p.getByRole('row').filter({has:btn('About Pallet handling')});
@@ -256,6 +256,7 @@ try{
   const btn=n=>p.getByRole('button',{name:n,exact:true});
   const nav=n=>p.locator('#tabs').getByRole('button',{name:n,exact:true});
   await p.goto(url);await p.locator('#newBusiness').fill('Welfare test');await btn('Start playing').click();
+  await p.evaluate(()=>{selectedSite().managers=1;});
   const view=p.locator('.d21-yard-svg'), frame=await view.getAttribute('viewBox');
   assert.equal(await p.locator('[data-scene-hit="welfare"]').count(),0);
   await nav('Invest').click();await btn('Welfare').click();

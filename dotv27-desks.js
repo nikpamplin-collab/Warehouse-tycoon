@@ -184,7 +184,7 @@ function d27OpsPanel(s){
  const warning=uneven&&ops.demand>ops.future&&ops.future<Math.min(dock,handling)?
   '<p class="d29-shift-warning" role="status">An imbalance in shift staffing limits how many pallets you can move.</p>':'';
  return d42Notice()+'<div class="d35-capacity"><h3 id="d15-operations">Capacity next month</h3>'+d27Panel(table+warning)+'</div>'+
-   '<div class="d30-mood-head"><h3>People &amp; equipment</h3>'+d30Mood(s)+d27Info('mood','Workforce mood','<p>Mood affects how many pallet moves your team can complete. A good operations manager and better staff welfare help sustain it. Changes in mood at month-end affect the next month’s capacity.</p>')+'</div>'+d27Panel(rows+'<div class="d27-cost"><span>Labour + trucks / month</span><strong>'+fmt(ops.plannedCost)+'</strong></div>'+
+   '<div class="d30-mood-head"><h3>People &amp; equipment</h3>'+d30Mood(s)+d27Info('mood','Workforce mood','<p>Mood affects how many pallet moves your team can complete. A good operations manager and better staff welfare help sustain it. Without an operations manager, mood cannot rise above Steady. Changes in mood at month-end affect the next month’s capacity.</p>')+'</div>'+d27Panel(rows+'<div class="d27-cost"><span>Labour + trucks / month</span><strong>'+fmt(ops.plannedCost)+'</strong></div>'+
    d27Button(unsaved?'Save for next month':planned?'Plan saved for next month':'No changes to save','d21ApplyOps()',!unsaved||state.finished,'wide'));
 }
 function d27BlobIcons(occ,auto){
@@ -229,7 +229,7 @@ function d27Buy(title,price,lead,impact,action,disabled,id,help,extra='',label='
 function d31WelfareInvest(s){
  const c=state.player, active=DOT31Welfare.installed(s);
  const stateText=active?'On site: '+active.name:'No canteen installed';
- return '<section id="d31-welfare" tabindex="-1" aria-label="Staff welfare">'+d27Panel('<div class="d27-cost"><b>'+esc(stateText)+'</b>'+d27Info('welfare','Staff welfare','<p>Canteens lift workforce mood as soon as they open and soften a drop caused by poor management. They do not replace good management.</p>')+'</div>')+
+ return '<section id="d31-welfare" tabindex="-1" aria-label="Staff welfare">'+d27Panel('<div class="d27-cost"><b>'+esc(stateText)+'</b>'+d27Info('welfare','Staff welfare','<p>Canteens can lift workforce mood as soon as they open and soften a drop caused by poor management. They do not replace good management.</p>')+'</div>')+
   DOT31Welfare.options.map(o=>{
    const q=DOT31Welfare.quote(s,o.id), installed=active?.id===o.id;
    if(!q)return installed?d27Panel('<div class="d27-cost"><b>'+esc(o.name)+'</b><span class="d27-chip safe">In use</span></div><p class="d27-effect">'+esc(o.features)+'</p>'):'';

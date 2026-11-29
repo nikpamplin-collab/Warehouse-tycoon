@@ -5,7 +5,7 @@ const code=compile(new URL('..',import.meta.url).pathname);
 function challenge(kind,seed=21){const g=boot(code,seed);g.el('d25-mode').value=kind;setup(g);return g;}
 test('three scenarios have unique, attainable targets under existing trading rules',()=>{
  const cash=challenge('cash',11),idle=challenge('cash',11);
- cash.run(`for(let i=1;i<=8&&!state.finished;i++){const s=selectedSite();s.stockController=true;if(i===4){s.staffPlan={count:3,shifts:[3,0,0],effective:5};s.mhePlan={count:2,effective:5};}nextMonth(true);}`);
+ cash.run(`for(let i=1;i<=8&&!state.finished;i++){const s=selectedSite();s.stockController=true;if(i===4){s.staffPlan={count:3,shifts:[3,0,0],effective:5};s.mhePlan={count:3,effective:5};}nextMonth(true);}`);
  idle.run('for(let i=1;i<=8&&!state.finished;i++)nextMonth(true)');
  assert.equal(cash.run('state.challenge.result.won'),true);
  assert.equal(idle.run('state.challenge.result.won'),false);

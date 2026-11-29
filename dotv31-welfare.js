@@ -21,7 +21,7 @@ const DOT31Welfare=(()=>{
   const before=DOT30People.mood(s),old=tier(s);
   g.player.cash-=q.cost;
   s.welfareTier=id;s.welfareBoughtMonth=g.month;
-  s.peopleMood=bounds(before+boost[id]-boost[old],1,10);
+  s.peopleMood=bounds(before+boost[id]-boost[old],1,DOT30People.moodLimit(s));
   if(s.peopleMood>before)s.peopleMoodTrend=1;
   return q;
  }

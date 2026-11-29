@@ -17,7 +17,8 @@ const DOT30People=(()=>{
  const salaryBase=r=>r==='ops'?C.manager:r==='safety'?C.hs:DOT17_WORK.stockControlCost;
  const namesOfRole=(s,r)=>known(s).filter(p=>p.role===r).slice(0,counts(s,r));
  const avg=(a,f)=>a.length?a.reduce((n,p)=>n+f(p),0)/a.length:0;
- const mood=s=>Number.isFinite(s?.peopleMood)?clampTo(s.peopleMood,1,10):6;
+ const moodLimit=s=>(s?.managers||0)>0?10:5;
+ const mood=s=>clampTo(Number.isFinite(s?.peopleMood)?s.peopleMood:6,1,moodLimit(s));
  function hash(key){let x=2166136261;for(const c of key)x=Math.imul(x^c.charCodeAt(0),16777619);return x>>>0;}
  function rng(seed){let x=seed;return ()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);}
  function market(g){
@@ -88,8 +89,8 @@ const DOT30People=(()=>{
    for(const p of legacy)bumpStats(s.peopleLegacyStats[p.id]||={},r,point,p.role);
   }
   if(point.hours>0&&point.demand>0&&!r.incident)s.peopleTelemetry=[...(s.peopleTelemetry||[]).slice(-11),point];
-  const before=mood(s),target=clampTo(teamScore(s,'ops','people',.9)+DOT31Welfare.moodSupport(s),1,10);
-  s.peopleMood=clampTo(before+DOT31Welfare.damp(s,clampTo((target-before)*.60,-2.5,2.5)),1,10);
+  const before=mood(s),target=clampTo(teamScore(s,'ops','people',.9)+DOT31Welfare.moodSupport(s),1,moodLimit(s));
+  s.peopleMood=clampTo(before+DOT31Welfare.damp(s,clampTo((target-before)*.60,-2.5,2.5)),1,moodLimit(s));
   s.peopleMoodTrend=Math.abs(s.peopleMood-before)<.08?0:Math.sign(s.peopleMood-before);
  }
  function hire(g,s,r,id){
@@ -101,7 +102,7 @@ const DOT30People=(()=>{
   }
   const newPerson={...candidate,joined:g.month,stats:{},baseline:r==='ops'?[...(s.peopleTelemetry||[])]:[]};
   s.peopleHires=[...known(s),newPerson];
-  if(r==='ops')s.managers=(s.managers||0)+1;
+  if(r==='ops'){s.peopleMood=mood(s);s.managers=(s.managers||0)+1;}
   else if(r==='safety')s.hs=true;else s.stockController=true;
   if(g.peoplePool?.month!==g.month||!Array.isArray(g.peoplePool.used))g.peoplePool={month:g.month,used:[]};
   g.peoplePool.used.push(id);
@@ -124,7 +125,10 @@ const DOT30People=(()=>{
     if(s.peopleLegacyStats[y])s.peopleLegacyStats[x]=s.peopleLegacyStats[y];else delete s.peopleLegacyStats[x];
    }
   }
-  if(r==='ops')s.managers=Math.max(0,(s.managers||0)-1);
+  if(r==='ops'){
+   const before=mood(s);s.managers=Math.max(0,(s.managers||0)-1);
+   s.peopleMood=mood(s);if(s.peopleMood<before)s.peopleMoodTrend=-1;
+  }
   else if(r==='safety')s.hs=counts(s,r)>0;else s.stockController=counts(s,r)>0;
   return p;
  }
@@ -174,5 +178,5 @@ const DOT30People=(()=>{
   const [icon,label]=n>=8.3?['😄','Happy']:n>=6.7?['🙂','Positive']:n>=4.8?['😐','Steady']:n>=3?['🙁','Low']:['😠','Unhappy'];
   return {icon,label,trend};
  }
- return Object.freeze({roles,market,pool,team,hire,release,salary,influence,safetySeverity,record,mood,moodView,quirks});
+ return Object.freeze({roles,market,pool,team,hire,release,salary,influence,safetySeverity,record,mood,moodLimit,moodView,quirks});
 })();

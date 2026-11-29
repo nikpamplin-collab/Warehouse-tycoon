@@ -80,3 +80,20 @@ test('owned assets, not headline revenue or unbuilt space, secure standard credi
  assert.equal(g.run('v18LoanOffer(c).available'),0);
  assert.equal(g.run('d26StarterAvailable(c)'),0);
 });
+test('only an operations manager removes the per-site mood cap, without resetting morale',()=>{
+ const g=play();
+ g.run("s.peopleMood=9;s.hs=true;s.stockController=true;");
+ assert.equal(g.run('DOT30People.mood(s)'),5);
+ assert.equal(g.run('DOT30People.influence(s).productivity'),.95);
+ g.run('DOT31Welfare.buy(state,s,3);DOT30People.record(s,1,{})');
+ assert.equal(g.run('s.peopleMood'),5);
+ g.run('var p=DOT30People.hire(state,s,"ops",DOT30People.pool(state,s,"ops")[0].id);p.people=p.experience=10;');
+ assert.equal(g.run('DOT30People.mood(s)'),5);
+ g.run('DOT30People.record(s,2,{})');
+ assert.equal(g.run('DOT30People.mood(s)'),7.5);
+ g.run('DOT30People.release(state,s,"ops",p.id)');
+ assert.equal(g.run('s.peopleMood'),5);
+ assert.equal(g.run('s.peopleMoodTrend'),-1);
+ g.run('s.managers=1;s.peopleMood=1;');
+ assert.equal(g.run('DOT30People.influence(s).productivity'),.75);
+});

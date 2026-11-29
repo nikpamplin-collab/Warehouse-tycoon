@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {compile,boot,setup} from './runtime.mjs';
 const folder=fileURLToPath(new URL('../',import.meta.url));
 const game=compile(folder);
-const bin=(s=137)=>{const g=boot(game,s);setup(g);return g;};
+const bin=(s=137)=>{const g=boot(game,s);setup(g);g.run("selectedSite().managers=1");return g;};
 const json=x=>JSON.parse(JSON.stringify(x));
 
 test('queued hires, reductions and cancellations take one month and survive reload',()=>{

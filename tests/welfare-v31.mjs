@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {boot,compile,setup} from './runtime.mjs';
 const script=compile(fileURLToPath(new URL('..',import.meta.url)));
-const run=()=>{const g=boot(script);setup(g);g.run('const s=selectedSite();state.player.cash=250000');return g;};
+const run=()=>{const g=boot(script);setup(g);g.run('const s=selectedSite();s.managers=1;state.player.cash=250000');return g;};
 const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-9, a+' ≠ '+b);
 test('all three tiers can be bought outright, and upgrades credit only installed facilities',()=>{
  const g=run();

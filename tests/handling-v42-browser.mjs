@@ -17,7 +17,7 @@ try {
   await p.goto(url);await p.locator('#newBusiness').fill('Migration test');await btn('Start playing').click();
   const old=await p.evaluate(()=>{
    const s=selectedSite();state.month=7;state.player.cash=500000;
-   Object.assign(s,{racks:9,staff:3,shiftStaff:[3,0,0],mheTrucks:3,ci:1});
+   Object.assign(s,{racks:9,managers:1,staff:3,shiftStaff:[3,0,0],mheTrucks:3,ci:1});
    s.contracts=[{id:'anchor',name:'Anchor',start:7,end:12,spaces:2200,moves:8500,storage:16,handling:5.5,spot:true}];
    state.tenders=[];state.bids={};const old=JSON.stringify(state);localStorage.clear();localStorage.setItem('warehouse_tycoon_dotv40',old);return old;
   });

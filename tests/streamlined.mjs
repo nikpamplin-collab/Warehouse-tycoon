@@ -6,7 +6,7 @@ const compiler=compile(fileURLToPath(new URL('..',import.meta.url)));
 const open=()=>{const g=boot(compiler);setup(g);return g;};
 test('staff and truck steps are read-only until applied; real engine settles next turn',()=>{
  const g=open();
- g.run("selectedSite().staff=5;selectedSite().shiftStaff=[5,0,0];go('warehouse');");
+ g.run("selectedSite().managers=1;selectedSite().staff=5;selectedSite().shiftStaff=[5,0,0];go('warehouse');");
  const before=g.run('JSON.stringify(state)');
  g.run('d21OpsStep(0,-1);d21OpsStep(1,1);d21OpsStep(3,1)');
  assert.equal(g.run('JSON.stringify(state)'),before);
@@ -25,7 +25,7 @@ test('preview uses next turn dock capacity and staffing management; racking orde
  const g=open();
  g.run("go('investment');selectedSite().staff=12;selectedSite().projects.push({type:DOT17Facilities.DOCK,remaining:1,cost:28000})");
  assert.equal(g.run('d21OpsModel(selectedSite(),[12,0,0],0).bays'),3);
- assert.equal(g.run('d21OpsModel(selectedSite(),[12,0,0],0).efficiency'),.96);
+ assert.equal(g.run('d21OpsModel(selectedSite(),[12,0,0],0).efficiency'),.96*.95);
  const before=g.run('JSON.stringify(state)');
  g.run('d21RackStep(1)');
  assert.equal(g.run('JSON.stringify(state)'),before);
