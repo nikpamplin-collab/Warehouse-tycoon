@@ -182,7 +182,7 @@ function d27OpsPanel(s){
  }).join('');
  const warning=uneven&&ops.demand>ops.future&&ops.future<Math.min(dock,handling)?
   '<p class="d29-shift-warning" role="status">An imbalance in shift staffing limits how many pallets you can move.</p>':'';
- return '<div class="d35-capacity"><h3 id="d15-operations">Capacity next month</h3>'+d27Panel(d42Notice()+table+warning)+'</div>'+
+ return d42Notice()+'<div class="d35-capacity"><h3 id="d15-operations">Capacity next month</h3>'+d27Panel(table+warning)+'</div>'+
    '<div class="d30-mood-head"><h3>People &amp; equipment</h3>'+d30Mood(s)+'</div>'+d27Panel(rows+'<div class="d27-cost"><span>Labour + trucks / month</span><strong>'+fmt(ops.plannedCost)+'</strong></div>'+
    d27Button(unsaved?'Save for next month':planned?'Plan saved for next month':'No changes to save','d21ApplyOps()',!unsaved||state.finished,'wide'));
 }
