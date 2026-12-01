@@ -36,10 +36,15 @@ try{
   const roster=btn('Increase MHE trucks');
   await roster.evaluate(e=>e.scrollIntoView({block:'center'}));
   await p.waitForTimeout(90);
-  if(width<450){
-   const a=await p.locator('.d35-capacity').boundingBox(), z=await roster.boundingBox();
-   assert.ok(a.y>=0&&a.y+a.height<=height,'capacity stays in the viewport');
-   assert.ok(z.y>=a.y+a.height-2&&z.y+z.height<=height-44,'forklift control is visible below capacity');
+  const capacity=p.locator('.d35-capacity',{has:p.getByRole('heading',{name:'Capacity next month',exact:true})});
+  assert.equal(await capacity.evaluate(e=>getComputedStyle(e).position),'static');
+  if(width===390){
+   await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+   const initial=await capacity.boundingBox();
+   await p.evaluate(()=>window.scrollBy({top:300,behavior:'instant'}));
+   const offset=await p.evaluate(()=>window.scrollY);
+   const after=await capacity.boundingBox();
+   assert.ok(offset>150&&Math.abs(initial.y-after.y-offset)<2,'capacity moves with the document without pinning');
   }
   const metric=p.locator('.d35-capacity tr').filter({hasText:'Pallet handling'});
   const previous=await metric.innerText();await roster.click();
