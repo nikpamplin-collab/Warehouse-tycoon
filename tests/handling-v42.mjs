@@ -55,7 +55,7 @@ test('existing save keeps old handling for exactly one close and previews the ne
  g=boot(code,123,storage);
  assert.equal(g.run('state.month'),8);assert.equal(g.run('siteCapacity(selectedSite())'),9075);
  assert.equal(storage.get('warehouse_tycoon_dotv40'),old);
- assert.equal(g.run('key'),'warehouse_tycoon_dotv43');
+ assert.equal(g.run('key'),'warehouse_tycoon_dotv44');
 });
 test('new Cash Squeeze opens with paid forklifts and no transition grace',()=>{
  const g=boot(code,11);g.el('d25-mode').value='cash';setup(g);

@@ -24,8 +24,8 @@ try {
    nextMonth();
   });
   const result=p.getByRole('dialog',{name:/January 2026 results/});
-  await result.getByText('Profit after tax',{exact:true}).waitFor();
-  await result.getByText(/Corporation tax: £[1-9]/).waitFor();
+  await result.getByText('Profit',{exact:true}).waitFor();
+  assert.equal(await result.getByText(/Corporation tax:/).count(),0);
   await btn('Continue').click();
   await nav('Ops Office').click();
   await p.getByLabel('Workforce mood: Low, Worsening').waitFor();
@@ -35,6 +35,6 @@ try {
   await nav('Invest').click();await btn('Borrowing').click();
   await p.getByText('Need 9 months of trading, at least 6 profitable').waitFor();
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
-  await p.close();console.log('PASS monthly tax, workforce mood and lending at '+width+'px');
+  await p.close();console.log('PASS untaxed trading, workforce mood and lending at '+width+'px');
  }
 } finally {await b.close();server.close();}

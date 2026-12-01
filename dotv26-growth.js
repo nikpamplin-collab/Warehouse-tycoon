@@ -1,5 +1,5 @@
 /* DOTv26: early working capital, project-only mortgages, and physical capacity. */
-const D26=Object.freeze({starter:75000,starterUntil:12,mortgageShare:.70,mortgageMonths:300,profitMonths:7,reserveMonths:1.5});
+const D26=Object.freeze({starter:75000,starterUntil:12,mortgageShare:.775,mortgageMonths:300,profitMonths:7,reserveMonths:1.5});
 const d26FreePlay=()=>!state.challenge;
 function d26StarterAvailable(c){
  return d26FreePlay()&&state.month<=D26.starterUntil&&!state.finished&&c===state.player
@@ -137,7 +137,7 @@ function d40Invest(id){
  const b=d40Pending(id),q=d40Quote(id);
  if(b)return d27Panel('<div class="d27-with-info"><h3 id="d40-site-build" tabindex="-1">Warehouse under construction</h3></div>'+d27Numbers([['Months left',num(b.remaining)],['New floor area','25,000 sq ft'],['Funding',b.mortgaged?'Site mortgage':'Cash']])+d27Button('View construction on Home',"goFromNav('office');d32Region('"+id+"');d32Select(d32RegionSites('"+id+"').findIndex(e=>e.build))",false,'wide quiet'),'','d27-buy');
  if(!q)return '';
- const help='<p>Base build: '+fmt(V18.extensionCost)+'. Regional land: '+fmt(q.cost-V18.extensionCost)+'. Site overhead starts on opening at '+fmt(q.operating)+'/month. Racking and staff are extra.</p><p>The 25-year mortgage has a 30% deposit and an 8% annual rate. The bank checks your trading record, all loan payments and cash reserve.</p>'+(q.reasons.length?'<ul>'+q.reasons.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'');
+ const help='<p>Base build: '+fmt(V18.extensionCost)+'. Regional land: '+fmt(q.cost-V18.extensionCost)+'. Site overhead starts on opening at '+fmt(q.operating)+'/month. Racking and staff are extra.</p><p>The 25-year mortgage has a '+(Math.round(1000*(1-D26.mortgageShare))/10)+'% deposit and an 8% annual rate. The bank checks your trading record, all loan payments and cash reserve.</p>'+(q.reasons.length?'<ul>'+q.reasons.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'');
  return d27Panel('<div class="d27-with-info"><h3>Open warehouse</h3>'+d27Info('newsite','New warehouse in '+regionOf(id).name,help)+'</div>'+
   d27Numbers([['Full cost',fmt(q.cost)],['Build time',EXPANSION_MONTHS+' months'],['Floor area','25,000 sq ft']])+
   d27Button('Open warehouse',"d40Confirm('"+id+"',false,this)",!q.cashOK,'wide quiet')+

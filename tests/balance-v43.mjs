@@ -3,21 +3,22 @@ import {test} from 'node:test';
 import {compile,boot,setup} from './runtime.mjs';
 const app=compile(new URL('..',import.meta.url).pathname);
 function play(){const g=boot(app,111);setup(g);g.run('var c=state.player,s=selectedSite();');return g;}
-test('22% corporation tax is charged on positive company profit only, after interest and before principal',()=>{
+test('new trading months do not tax profit or alter earlier taxed records',()=>{
  const g=play();
- g.run(`c.sites.push(site('north'));d26Loan(c,100000,36,'starter');
+ g.run(`c.history.push({month:0,profitBeforeTax:10000,corporationTax:2200,profit:7800});
+   var old=JSON.stringify(c.history[0]);
+   c.sites.push(site('north'));d26Loan(c,100000,36,'starter');
    runSite=(_,w)=>({profit:w===s?24500:-4500,storage:29500,handling:0,missed:0});
    var start=c.cash, r=companyMonth(c,1);`);
  assert.equal(g.run('r.profitBeforeTax'),19333.33);
- assert.equal(g.run('r.corporationTax'),4253.33);
- assert.equal(g.run('r.profit'),15080);
+ assert.equal(g.run('r.corporationTax'),0);
+ assert.equal(g.run('r.profit'),19333.33);
  assert.equal(g.run('Math.round((c.cash-start)*100)/100'),g.run('Math.round((r.profit-r.principal)*100)/100'));
- assert.equal(g.run('d43CorporationTax(-1250)'),0);
- assert.equal(g.run('d43CorporationTax(0)'),0);
- assert.equal(g.run('d43CorporationTax(12.34)'),2.71);
- g.run('report([],[]);');assert.match(g.el('dialog').innerHTML,/Corporation tax: £4,253/);
- g.run('go("history");');assert.match(g.u(),/Profit after tax/i);
- g.run('runRivalSite=()=>({profit:100000,management:0});var r2=companyMonth(state.rivals[0],1);');assert.equal(g.run('r2.corporationTax'),undefined);
+ assert.equal(g.run('JSON.stringify(c.history[0])'),g.run('old'));
+ g.run('report([],[]);');assert.doesNotMatch(g.el('dialog').innerHTML,/Corporation tax:|Profit after tax/);
+ g.run('c.last=c.history[0];report([],[]);');assert.match(g.el('dialog').innerHTML,/Corporation tax: £2,200/);
+ g.run('runRivalSite=()=>({profit:100000,management:0});var r2=companyMonth(state.rivals[0],1);');
+ assert.equal(g.run('r2.corporationTax'),undefined);
 });
 test('workforce mood responds to management, welfare cushions a fall, and actual capacity reflects mood',()=>{
  const g=play();
@@ -53,7 +54,7 @@ test('mortgage considers a temporary loss, recent profit and already committed d
  g.run('c.history[8].profit=-5000');
  assert.equal(g.run('d26MortgageOffer(s).available'),false);
  g.run('c.history[8].profit=35000;d26TakeMortgage()');
- assert.equal(g.run('c.debt'),700000);
+ assert.equal(g.run('c.debt'),775000);
  assert.match(g.run("d40Quote('north').reasons.join(' ')"),/existing mortgage-funded build/);
 });
 test('published v42 save migrates without rewriting prior history, debt or handling grace',()=>{

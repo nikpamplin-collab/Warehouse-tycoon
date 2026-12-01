@@ -30,7 +30,7 @@ function d27ModalKey(e){
 function d27ShowInfo(source,id){const item=D27.info.get(id);if(item)d27Modal(item.title,item.detail,source);}
 function d27Complete(source){
  const extra=(state.eventOffer?d27Button('Choose response','d27Close(false);showEvent()'):'')+d25Challenge()+(!state.finished&&!d23Signals().length?d27Button('Skip up to 3 quiet months','d27Close(false);d23Advance()',false,'quiet'):'');
- d27Modal('Complete '+monthName(state.month),d42Notice()+d31Checklist()+
+ d27Modal('Complete '+monthName(state.month),d42Notice()+d45BidWarning()+d31Checklist()+
    d27Button('Complete month','d27Close(false);nextMonth()',state.finished)+extra,source);
 }
 function d42Notice(){
@@ -90,8 +90,8 @@ function d27Report(results,progressNotes,skip){
   const items=results.filter(x=>x.region===region.id);return items.length?'<h3>'+esc(region.name)+'</h3>'+list(items.map(x=>x.text)):'';
  }).join('');
  const changes=progressNotes.length||results.length||other.length;
- const tax=r.profitBeforeTax===undefined?'':'<p>Corporation tax: '+fmt(r.corporationTax)+'</p>';
- const tally='<dl class="d27-report-kpis">'+stat(r.profit<0?'Loss':r.profitBeforeTax===undefined?'Profit':'Profit after tax',money(r.profit),r.profit<0?'bad':'good')+stat('Cash now',cash(c))+'</dl>';
+ const tax=r.corporationTax<=0||!r.corporationTax?'':'<p>Corporation tax: '+fmt(r.corporationTax)+'</p>';
+ const tally='<dl class="d27-report-kpis">'+stat(r.profit<0?'Loss':r.corporationTax<=0||!r.corporationTax?'Profit':'Profit after tax',money(r.profit),r.profit<0?'bad':'good')+stat('Cash now',cash(c))+'</dl>';
  const moves='<h3>Pallet move results</h3><dl class="d27-report-moves">'+stat('Completed',num(r.handled)+' of '+num(r.demand))+stat('Not completed',num(missed),missed?'bad':'good')+'</dl>'+
   (r.missedMoveCharge?'<p class="d27-warning">Missed move charge: '+fmt(r.missedMoveCharge)+' ('+fmt(MISSED_MOVE_RATE)+' per move)</p>':'');
  const exceptions=(incidentCount?'<p class="d27-warning">'+num(incidentCount)+' safety incident'+(incidentCount===1?'':'s')+'. See details below.</p>':'')+
@@ -116,13 +116,14 @@ function d27Header(){
  const head=document.querySelector('header h1');head.textContent=tab==='office'?'Home':state.player.name;
  document.getElementById('headline').innerHTML=tab==='office'?'':d27Button('⌂ Return to Home','d27Return()',false,'quiet');
  document.getElementById('metrics').innerHTML=(tab==='office'?d27Button(D32.site?'‹ Back to region':D27.region?'− UK map':D27.map?'＋ Back to warehouse':'− Zoom out to region','d27Zoom()',false,'quiet').replace('<button ',D27.region&&!D32.site?'<button aria-label="− Zoom out to UK map" ':'<button '):'')+
-   '<button type="button" class="d27-button quiet d39-reputation" aria-label="Customer reputation: '+num(state.player.rep)+' out of 10" onclick="d39Reputation(this)"><span aria-hidden="true">'+face(state.player.rep)+'</span></button>'+
+   '<button type="button" class="d27-button quiet d39-reputation" aria-label="Customer reputation: '+d39ReputationLabel(state.player.rep)+'" onclick="d39Reputation(this)"><span aria-hidden="true">'+face(state.player.rep)+'</span></button>'+
    d27Button(state.finished?'Bankrupt':'Complete month','d27Complete(this)',state.finished,'advance');
  const names=[['office','Home'],['warehouse','Ops Office'],['market','Bids'],['investment','Invest'],['history','Finances'],['rivals','Rivals'],['people','People']];
  document.getElementById('tabs').innerHTML=names.map(([k,v])=>'<button aria-current="'+(tab===k?'page':'false')+'" class="'+(tab===k?'active':'')+'" id="d17-nav-'+k+'" onclick="'+(k==='office'?'d27Return()':"goFromNav(\'"+k+"\')")+'"><span>'+v+'</span></button>').join('');
 }
+function d39ReputationLabel(n){return n<=3?'Poor':n<=5?'Mixed':n<=8?'Good':'Excellent';}
 function d39Reputation(source){
- d27Modal('Customer reputation','<p><strong>'+num(state.player.rep)+' / 10</strong></p><p>Reputation helps you compete for most contracts. Missing more than 7% of requested moves in a month lowers it. Delivering every requested move in every third month can improve it.</p>',source);
+ d27Modal('Customer reputation','<p><strong>'+face(state.player.rep)+' '+d39ReputationLabel(state.player.rep)+'</strong></p><p>Reputation helps you compete for most contracts. Missing more than 7% of requested moves in a month lowers it. Delivering every requested move in every third month can improve it.</p>',source);
 }
 const D27_PINS=[['north',159,113,60,-9,133],['mid',177,185,62,-7,98],['south',218,242,54,7,99]];
 function d27Zoom(){d32Zoom();}
@@ -168,9 +169,11 @@ function d27OpsPanel(s){
  const d=d21Draft(s), {dock,handling,storage,booked,ops,uneven}=d27Capacity(s,d.roster,d.trucks);
  const amt=[...d.roster,d.trucks], live=[...dot19Roster(s),dot19TruckCount(s,state.month)], plan=[...dot19TargetRoster(s),dot19TruckTarget(s)];
  const unsaved=amt.some((x,i)=>x!==plan[i]),planned=plan.some((x,i)=>x!==live[i]);
+ const warning=uneven&&ops.demand>ops.future&&ops.future<Math.min(dock,handling)?
+  'Uneven shift staffing limits pallet moves. ':'';
  const metrics=[
   ['docks','Dock pallet moves',ops.demand,dock,'Receipt and despatch share the dock limit. Only staffed shifts count.'],
-  ['handling','Pallet handling',ops.demand,ops.future,'Usable capacity is the lower of dock capacity and what the crew and kit can handle on each shift. A receipt or despatch counts once. Per worker-hour: 6 manual, 11 forklift, 15 automated. These rates allow for internal handling work. Missed pallet moves cost '+fmt(MISSED_MOVE_RATE)+' each. Before dock limits, crew and kit could handle '+num(handling)+' moves.'],
+  ['handling','Pallet handling',ops.demand,ops.future,warning+'Usable capacity is the lower of dock capacity and what the crew and kit can handle on each shift. A receipt or despatch counts once. Per worker-hour: 6 manual, 11 forklift, 15 automated. These rates allow for internal handling work. Missed pallet moves cost '+fmt(MISSED_MOVE_RATE)+' each. Before dock limits, crew and kit could handle '+num(handling)+' moves.'],
   ['storage','Pallet storage',booked,storage,'Booked pallet spaces next month versus usable storage, including racking or projects due by then.']];
  const table='<table class="d27-table"><thead><tr><th scope="col">Measure</th><th scope="col">Forecast</th><th scope="col">Capacity</th><th scope="col">Status</th></tr></thead><tbody>'+metrics.map(([id,name,need,cap,help])=>{
    const [tone,label]=d27Status(need,cap);
@@ -181,9 +184,7 @@ function d27OpsPanel(s){
   const name=shifts[i], help=i===3?'Leased forklifts cost '+fmt(DOT19_OPS.lease)+' each per month. A forklift needs an operator and can work on more than one shift.':'Changes take effect next month when you save. A staffed shift unlocks dock time. Shift premiums are included in the labour cost shown.';
   return '<div class="d27-roster"'+(i===3?' id="d21-mhe"':'')+'><b class="d27-with-info">'+name+d27Info('shift'+i,name,'<p>'+help+'</p>')+'</b><strong>'+num(live[i])+'</strong><strong>'+num(n)+'</strong><div class="d27-step">'+[-1,1].map(dx=>'<button type="button" data-step="'+i+':'+dx+'" aria-label="'+(dx<0?'Reduce ':'Increase ')+name+'" onclick="d21OpsStep('+i+','+dx+')"'+d27Disabled(state.finished||(dx<0?!n:i!==3&&dot19Total(d.roster)>=150))+'>'+(dx<0?'−':'+')+'</button>').join('')+'</div></div>';
  }).join('');
- const warning=uneven&&ops.demand>ops.future&&ops.future<Math.min(dock,handling)?
-  '<p class="d29-shift-warning" role="status">An imbalance in shift staffing limits how many pallets you can move.</p>':'';
- return d42Notice()+'<div class="d35-capacity"><h3 id="d15-operations">Capacity next month</h3>'+d27Panel(table+warning)+'</div>'+
+ return d42Notice()+'<div class="d35-capacity"><h3 id="d15-operations">Capacity next month</h3>'+d27Panel(table)+'</div>'+
    '<div class="d30-mood-head"><h3>People &amp; equipment</h3>'+d30Mood(s)+d27Info('mood','Workforce mood','<p>Mood affects how many pallet moves your team can complete. A good operations manager and better staff welfare help sustain it. Without an operations manager, mood cannot rise above Steady. Changes in mood at month-end affect the next month’s capacity.</p>')+'</div>'+d27Panel(rows+'<div class="d27-cost"><span>Labour + trucks / month</span><strong>'+fmt(ops.plannedCost)+'</strong></div>'+
    d27Button(unsaved?'Save for next month':planned?'Plan saved for next month':'No changes to save','d21ApplyOps()',!unsaved||state.finished,'wide'));
 }
@@ -362,7 +363,7 @@ const D27_OUTLINE='M95.2 201.3 L79.0 195.4 L65.7 195.8 L70.1 180.2 L65.7 164.7 L
 const d27DeskTitle=(name,help='')=>'<div class="d27-title"><h2 id="d17-screen-title" tabindex="-1">'+name+'</h2>'+help+'</div>';
 const d27Choice=(label,action,on,id='')=>'<button type="button"'+(id?' id="'+id+'"':'')+' aria-pressed="'+on+'" onclick="'+action+'">'+label+'</button>';
 const d27Numbers=rows=>'<dl class="d27-number-strip">'+rows.map(([l,v])=>'<div><dt>'+l+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>';
-function d27BidView(k){if(!['all','fit','mine'].includes(k))return;D27.bidView=k;D35.page=0;render();document.getElementById('d27-bid-'+k)?.focus({preventScroll:true});}
+function d27BidView(k){if(!['all','fit','spot','mine'].includes(k))return;D27.bidView=k;D35.page=0;render();document.getElementById('d27-bid-'+k)?.focus({preventScroll:true});}
 const D38_PHASE={
  steady:['Steady','New regional tenders are near normal levels.'],
  boom:['Boom','Expect more new regional tenders, bigger large jobs and higher bid budgets.'],
@@ -379,7 +380,7 @@ function d38EconomyInfo(source){
 }
 function d27Bids(){
  if(D34.tab==='national'&&d34Unlocked())return d34Board();
- const c=state.player,help=d27Info('bids-help','How Bids works','<p>Storage is priced per pallet per month. One pallet received or despatched counts as one move. The storage filter checks storage only, not staff or docks. Storage must be ready when the bid is awarded.</p><p>Price and reputation affect normal awards; trial contracts are ranked by price. One-month jobs use higher default rates and do not renew.</p>');
+ const c=state.player,help=d27Info('bids-help','How Bids works','<p>Storage is priced per pallet per month. One pallet received or despatched counts as one move. The storage filter checks storage only, not staff or docks. Storage must be ready when the bid is awarded. Room left assumes you win just that bid and uses the saved staffing and equipment plan. Estimates are at forecast volumes, not guarantees.</p><p>Price and reputation affect normal awards; trial contracts are ranked by price. One-month jobs use higher default rates and do not renew.</p>');
  const guide=d22Guide();
  const guideCard=guide?d27Panel('<div class="d27-with-info"><b>The First Contract</b>'+d27Info('first-contract','The First Contract',guide.replaceAll('onclick="','onclick="d27Close(false);'))+'</div>','','d27-guide-card'):'';
  d35Sync();const filtered=d35Regional();
@@ -390,12 +391,12 @@ function d27Bids(){
   const status=b?'Bid sent':fit?'Storage fits':owned(c,t.region).length?'Short on space':'No depot';
   return d27Panel('<div class="d27-tender-title"><div><h3>'+esc(d26TenderName(t))+'</h3><span>'+esc(regionOf(t.region).name)+' · '+esc(monthName(t.start))+' · '+num(t.term)+' '+(t.term===1?'month':'months')+'</span></div>'+
    '<span class="d27-chip '+tone+'">'+status+'</span></div>'+(t.spot?'<span class="d27-spot spot-badge">One-month storage job</span>':'')+
-   d27Numbers([['Pallet spaces',num(t.spaces)],['Moves / month',num(t.moves)],['Est. revenue / month',fmt(forecast)]])+
+   d45BidSpace(t)+d27Numbers([['Est. revenue / month',fmt(forecast)]])+
    '<div class="d27-decision-actions">'+d35Pin(t,i)+d27Info('fit'+i,'Storage fit for '+d26TenderName(t),d22FitHtml(t))+
    d27Button(b?'Review bid':fit?'Place bid':'View tender','d27Tender('+i+',this)',false,fit&&!b?'':'quiet')+'</div>','d27-tender-'+i,'d27-tender');
  }).join('');
  return '<div class="d27-commercial">'+d27DeskTitle('UK customer tenders',help)+d38EconomyBadge()+d34Nav()+guideCard+
- '<nav class="d27-choice" aria-label="Filter tenders">'+[['all','All'],['fit','Storage fits'],['mine','My bids']].map(([k,l])=>d27Choice(l,"d27BidView(\'"+k+"\')",D27.bidView===k,'d27-bid-'+k)).join('')+'</nav>'+
+ '<nav class="d27-choice" aria-label="Filter tenders">'+[['all','All'],['fit','Storage fits'],['spot','Spot hire'],['mine','My bids']].map(([k,l])=>d27Choice(l,"d27BidView(\'"+k+"\')",D27.bidView===k,'d27-bid-'+k)).join('')+'</nav>'+
  '<div class="d27-decision-actions d27-bids-tools">'+d27Button('Compare ('+num(D35.shortlist.size)+')','d35Compare(this)',!D35.shortlist.size,'quiet')+d27Button('Default prices','d27BidDefaults(this)',false,'quiet')+
  d27Button('Bid on all that fit','d27BidAll(this)',state.finished,'quiet')+'</div>'+
  d35Pager(filtered.length)+(tiles||d27Panel('<p>'+(D27.bidView==='mine'?'You have not placed any bids this month.':'No tenders match this filter.')+'</p>','','d27-empty'))+'</div>';
@@ -411,7 +412,7 @@ function d27BidAll(source){
 function d27Tender(i,source){
  const t=state.tenders[i];if(!t)return;if(t.national){d34View(i,source);return;}
  const id=esc(t.id), c=state.player,fit=availableSite(c,t),b=state.bids[t.id];
- const detail=d27Numbers([['Pallet spaces',num(t.spaces)],['Moves / month',num(t.moves)],['Starts',esc(monthName(t.start))]]);
+ const detail=d27Numbers([['Starts',esc(monthName(t.start))],['Term',num(t.term)+' '+(t.term===1?'month':'months')]]);
  const markup=b?d27Numbers([['Your storage price','£'+b.storage],['Your move price','£'+b.handling]])+
   d27Button('Withdraw bid','d27FinishBid('+i+',true)',state.finished,'quiet wide'):
   fit?'<div class="d27-quote-fields"><label>Storage (£ / pallet / month)<input type="number" id="s-'+id+'" inputmode="decimal" min="0" step="any" placeholder="'+tenderDefault(t,'storage')+'" oninput="d27Quote(this)"></label>'+
@@ -419,7 +420,7 @@ function d27Tender(i,source){
   '<p class="d27-estimate" id="q-'+id+'">Est. '+fmt(t.spaces*tenderDefault(t,'storage')+t.moves*tenderDefault(t,'handling'))+' / month</p>'+
   d27Button('Submit bid','d27FinishBid('+i+',false)',state.finished,'wide'):
   '<p class="d27-warning">'+esc(d22Fit(t).label)+'</p>';
- d27Modal(d26TenderName(t),'<div class="d27-tender-popup">'+detail+d35QuoteCapacity(t)+markup+'</div>',source);
+ d27Modal(d26TenderName(t),'<div class="d27-tender-popup">'+detail+d45BidSpace(t)+markup+'</div>',source);
 }
 function d27Quote(input){
  const id=input.id.slice(2),t=state.tenders.find(t=>t.id===id);if(!t)return;
@@ -447,9 +448,9 @@ function d27Finances(){
   else {
    const costs=d22Drivers(r,c.history.at(-2)), revenue=(r.storage||0)+(r.handling||0), expense=-costs.filter(x=>x.value<0&&x.type!=='Tax').reduce((n,x)=>n+x.value,0);
    const body=costs.filter(x=>x.value).map(x=>'<tr><th scope="row">'+esc(x.name)+'</th><td>'+money(x.value)+'</td></tr>').join('');
-   main=d27Panel('<div class="d27-with-info"><h3>'+esc(monthName(r.month))+'</h3>'+d27Info('cost-help','Trading result','<p>Costs include labour, site overhead, safety, equipment, inspections, excess stock and missed move charges, and loan interest. Corporation tax is 22% of positive monthly company profit, after interest. Loan principal and purchases do not reduce taxable profit. Cash change also includes loan principal and investment.</p>')+'</div>'+
+   main=d27Panel('<div class="d27-with-info"><h3>'+esc(monthName(r.month))+'</h3>'+d27Info('cost-help','Trading result','<p>Costs include labour, site overhead, safety, equipment, inspections, excess stock and missed move charges, and loan interest. New turns do not charge corporation tax. Past results are unchanged. Cash change also includes loan principal and investment.</p>')+'</div>'+
     d27Numbers([['Revenue',fmt(revenue)],['Trading costs',fmt(expense)],['Moves completed',num(r.handled||0)+' / '+num(r.demand||0)]])+
-    '<details><summary>Monthly financial results</summary><table class="d27-fin-ledger">'+body+(r.profitBeforeTax===undefined?'':'<tr><th scope="row">Profit before tax</th><td>'+money(r.profitBeforeTax)+'</td></tr><tr><th scope="row">Profit after tax</th><td>'+money(r.profit)+'</td></tr>')+
+    '<details><summary>Monthly financial results</summary><table class="d27-fin-ledger">'+body+(r.corporationTax<=0||!r.corporationTax?'':'<tr><th scope="row">Profit before tax</th><td>'+money(r.profitBeforeTax)+'</td></tr><tr><th scope="row">Profit after tax</th><td>'+money(r.profit)+'</td></tr>')+
     '<tr><th scope="row">Loan amount repaid, excluding interest</th><td>'+fmt(r.principal||0)+'</td></tr>'+
     '<tr><th scope="row">Pallet moves requested</th><td>'+num(r.demand||0)+'</td></tr><tr><th scope="row">Pallet moves completed</th><td>'+num(r.handled||0)+'</td></tr></table></details>'+
     '<details><summary>Revenue and profit trend</summary>'+trendChart()+'</details>'+

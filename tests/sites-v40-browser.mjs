@@ -19,7 +19,7 @@ try{
   await nav('Invest').click();
   await p.getByRole('combobox',{name:'Choose a warehouse or territory'}).selectOption('region:north');
   assert.equal(await btn('Open warehouse').isEnabled(),true);
-  await p.getByText('£1,250,000',{exact:true}).waitFor();await p.getByText('£375,000',{exact:true}).waitFor();
+  await p.getByText('£1,250,000',{exact:true}).waitFor();await p.getByText('£281,250',{exact:true}).waitFor();
   await btn('Use site mortgage').click();
   const d=p.getByRole('dialog',{name:'Build in Northern England?'});
   await d.getByText(/starting when you complete this month/).waitFor();

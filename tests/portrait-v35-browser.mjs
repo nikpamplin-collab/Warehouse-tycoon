@@ -16,16 +16,18 @@ try{
   const url='http://127.0.0.1:'+server.address().port+'/game/';
   await p.goto(url);
   await p.locator('#newBusiness').fill('Test portrait');await btn('Start playing').click();
-  const rep=btn('Customer reputation: 7 out of 10');
+  const rep=btn('Customer reputation: Good');
   assert.equal((await rep.innerText()).trim(),'🙂');
   await rep.click();
-  await p.getByRole('dialog',{name:'Customer reputation'}).getByText('7 / 10',{exact:true}).waitFor();
+  const help=p.getByRole('dialog',{name:'Customer reputation'});
+  await help.getByText('🙂 Good',{exact:true}).waitFor();
+  assert.doesNotMatch(await help.innerText(),/out of 10|\d+ *\/ *10/);
   await btn('Close').click();
   assert.equal(await rep.evaluate(el=>document.activeElement===el),true);
   await p.evaluate(()=>{state.player.rep=3;render()});
-  assert.equal((await btn('Customer reputation: 3 out of 10').innerText()).trim(),'😠');
+  assert.equal((await btn('Customer reputation: Poor').innerText()).trim(),'😠');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
-  const [z,r,m]=await Promise.all([btn('− Zoom out to region').boundingBox(),btn('Customer reputation: 3 out of 10').boundingBox(),btn('Complete month').boundingBox()]);
+  const [z,r,m]=await Promise.all([btn('− Zoom out to region').boundingBox(),btn('Customer reputation: Poor').boundingBox(),btn('Complete month').boundingBox()]);
   assert.ok(z.x+z.width<=r.x&&r.x+r.width<=m.x&&m.x+m.width<=width&&r.height>=44,'header actions fit without overlap');
   await p.evaluate(()=>{state.player.rep=7;render()});
 
@@ -51,7 +53,7 @@ try{
   await btn('Compare (2)').click();
   assert.equal(await p.locator('.d35-compare thead th').count(),3);
   await p.locator('.d35-compare').getByRole('button',{name:'View',exact:true}).first().click();
-  assert.ok(await p.locator('.d35-cap').count()||await p.locator('.d27-warning').count());
+  assert.ok(await p.locator('.d45-bid-space').count()||await p.locator('.d27-warning').count());
   await btn('Close').click();
   assert.equal(await p.locator('#'+firstId).count(),1);
   await nav('Invest').click();
@@ -68,10 +70,10 @@ try{
   await nav('Ops Office').click();
   await p.waitForTimeout(90);
   if(width===390){
-   await p.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.includes('DOTv40'));
+   await p.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.includes('DOTv44'));
    await p.context().setOffline(true);
    await p.reload();
-   assert.match(await p.title(),/DOTv40/);
+   assert.match(await p.title(),/DOTv44/);
    await nav('Bids').click();assert.equal(await p.locator('.d27-tender').count(),3);
    await p.context().setOffline(false);
   }else await p.reload();
