@@ -17,8 +17,23 @@ try{
  await nav(q,'Invest').click();assert.equal(await q.evaluate(()=>state.player.cash),250000);
  await nav(p,'People').click();await nav(p,'Finances').click();await nav(q,'Ops Office').click();
  await p.getByText(/Both players lock to close the month/).waitFor();
+ await nav(p,'Ops Office').click();
+ for(const x of [p,q]){
+  await nav(x,'Ops Office').click();
+  const layout=await x.evaluate(()=>{
+   const header=document.querySelector('body > header'),tabs=document.querySelector('body > main > #tabs');
+   const buttons=[...tabs.querySelectorAll('button')];
+   const tops=new Set(buttons.map(b=>Math.round(b.getBoundingClientRect().top)));
+   const metrics=header.querySelector('#metrics'),home=header.querySelector('#headline button'),end=metrics.querySelector('.advance');
+   return {tabs:buttons.length,rows:tops.size,overflow:document.documentElement.scrollWidth>innerWidth,head:Math.round(header.getBoundingClientRect().height),
+    aligned:Math.abs(home.getBoundingClientRect().top-end.getBoundingClientRect().top)<=8, mode:getComputedStyle(tabs).position};
+  });
+  assert.deepEqual([layout.tabs,layout.rows,layout.overflow,layout.mode,layout.aligned],[7,1,false,'fixed',true],JSON.stringify(layout));
+  assert.ok(layout.head<=85,JSON.stringify(layout));
+ }
+ if(process.env.SCREENSHOT)await p.screenshot({path:process.env.SCREENSHOT});
  await btn(p,'Complete month').click();await btn(p,'Lock my month').click();
- await p.getByText(/Turn locked/).waitFor();
+ await btn(p,'Turn locked').waitFor();
  await q.reload();await q.getByText(/Other player is ready/).waitFor();
  await btn(q,'Complete month').click();await btn(q,'Lock my month').click();
  await q.getByText(/^Month 2 ·/).waitFor();await p.getByText(/^Month 2 ·/).waitFor();

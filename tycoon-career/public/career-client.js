@@ -21,12 +21,21 @@ async function careerFetch(path,body,token=careerSeat?.seatToken){
  if(!r.ok){const e=Error(out.error||'Could not reach this match.');e.status=r.status;throw e;}
  return out;
 }
+function careerAlert(text=''){
+ const box=car(matches?'action-error':'error');
+ box.textContent=text;
+ if(matches)box.hidden=!text;
+}
 function careerBanner(){
  if(!matches)return;
  const tag='Month '+matches.month+' · '+matches.publicRival.name+' · ';
  message(tag+(matches.joined?(matches.ready?'Turn locked. Waiting for other player.':matches.rivalReady?'Other player is ready.':'Both players lock to close the month.'):'Waiting for the other player to join.'));
  car('invite').hidden=matches.joined||!careerSeat.invite;
+ const control=document.querySelector('body > header #metrics .advance');
+ if(control&&matches.ready){control.textContent='Turn locked';control.disabled=true;}
 }
+const careerOriginalHeader=d27Header;
+d27Header=function(){careerOriginalHeader();careerBanner();};
 function applyWorld(next){
  if(matches&&next.month< matches.month)return;
  if(matches&&next.month===matches.month&&next.revision<matches.revision)return;
@@ -34,13 +43,13 @@ function applyWorld(next){
  const newMonth=next.month!==matches?.month, settled=!!matches&&next.month>matches.month;
  const oldSite=selectedSiteId;
  matches=next;
- car('lobby').hidden=true;car('game').hidden=false;
+ car('lobby').hidden=true;document.body.removeAttribute('data-career-lobby');
  careerBanner();
  if(!rerender)return;
  state=next.ui;
  if(!state.player.sites.some(s=>s.id===oldSite)){selectedSiteId=state.player.sites[0]?.id??null;selected=state.player.sites[0]?.region??'mid';}
  if(newMonth){D21.drafts.clear();D32.news=[];}
- render();
+ render();careerBanner();
  if(settled&&state.player.last){
   const results=(next.awards??[]).map(x=>({id:x.id,region:x.region,text:x.title+': '+(x.winner?x.winner+' won.':'No award.')}));
   d27Report(results,next.news??[]);
@@ -66,27 +75,27 @@ async function forecastCareer(){
 }
 async function careerPost(endpoint,payload){
  if(inFlight||!matches)return;
- inFlight=true;
+ inFlight=true;careerAlert();
  try{
   const result=await careerFetch(careerBase()+endpoint,payload);
   d27Close(false);applyWorld(result);careerBanner();
  }catch(e){
   if(e.status===409)try{await forecastCareer();}catch{}
-  message(e.message);
+  careerAlert(e.message);
  }finally{inFlight=false;}
 }
 function careerAction(action){
- if(matches?.ready){message('Your turn is locked until the other player is ready.');return;}
+ if(matches?.ready){careerAlert('Your turn is locked until the other player is ready.');return;}
  return careerPost('/action',{month:matches?.month,revision:matches?.revision,action});
 }
 const careerOnSite=(type,extra={})=>careerAction({type,site:selectedSite()?.id,...extra});
 function careerLock(){
- if(!matches?.joined){message('Share the invite first and wait for the other player.');return;}
+ if(!matches?.joined){careerAlert('Share the invite first and wait for the other player.');return;}
  if(matches.ready)return;
  return careerPost('/lock',{month:matches.month});
 }
 d27Complete=function(source){
- if(!matches?.joined){message('Share the invite first.');return;}
+ if(!matches?.joined){careerAlert('Share the invite first.');return;}
  if(matches.ready){careerBanner();return;}
  d27Modal('Lock '+monthName(state.month),d45BidWarning()+d31Checklist()+d27Button('Lock my month','careerLock()',state.finished,'wide'),source);
 };
@@ -125,7 +134,7 @@ bidAll=()=>careerAction({type:'bid-all'});
 setRate=(k,v)=>careerAction({type:'default',key:k,value:Number(v)});
 async function makeCareer(){
  try{remember(await careerFetch('/rooms',{},null));await forecastCareer();}
- catch(e){message(e.message);}
+ catch(e){careerAlert(e.message);}
 }
 async function careerCopy(kind,val){
  const u=new URL(CAREER_ROOT,location.origin);u.hash=new URLSearchParams({room:careerSeat.id,[kind]:val}).toString();
@@ -147,5 +156,5 @@ async function careerStart(){
  if(location.hash)history.replaceState(null,'',location.pathname);
 }
 car('create').onclick=makeCareer;car('invite').onclick=()=>careerCopy('invite',careerSeat.invite);car('recover').onclick=()=>careerCopy('seat',careerSeat.seatToken);
-careerStart().catch(e=>message(e.message));
+careerStart().catch(e=>careerAlert(e.message));
 setInterval(()=>{if(careerSeat&&matches&&!inFlight&&!document.hidden){forecastCareer().catch(()=>{});}},6500);

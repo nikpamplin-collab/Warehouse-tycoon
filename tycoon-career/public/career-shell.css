@@ -1,0 +1,16 @@
+/* Preserve the v44 direct-child shell: Home, headers, tab bar and Ops use it. */
+body[data-career-lobby]>:is(header,main,#dialog){display:none!important}
+#career-lobby{width:calc(100% - 2rem);max-width:34rem;margin:clamp(2rem,8vh,6rem) auto;padding:clamp(1rem,5vw,2rem)}
+#career-lobby[hidden],#career-bar [hidden],#career-action-error[hidden]{display:none!important}
+#career-lobby .career-kicker{font-size:.73rem;letter-spacing:.1em;font-weight:800;color:var(--night-muted)}
+#career-lobby h1{font-size:clamp(2rem,8vw,3rem);margin:.2rem 0}
+#career-lobby a{display:inline-block;margin:1rem 0 0 .7rem}
+#career-lobby #career-error:not(:empty){color:#ffd397}
+#career-bar{max-width:1180px;margin:auto;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .7rem;justify-content:space-between;padding:.25rem max(10px,env(safe-area-inset-right)) .25rem max(10px,env(safe-area-inset-left));border-bottom:1px solid var(--night-line);background:var(--d27-shell)}
+#career-bar p{margin:0;font-size:.84rem;color:var(--night-type)}
+#career-bar .career-links{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+#career-bar details>summary{cursor:pointer;padding:.55rem .45rem;font-size:.84rem;color:var(--night-muted)}
+#career-bar #career-link{width:100%;min-width:0}
+body[data-d27]:not([data-d27=office]) #career-bar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0;margin:0}
+body[data-d27]:not([data-d27=office]) #career-bar:focus-within{position:fixed;top:66px;left:8px;right:8px;width:auto;height:auto;overflow:visible;clip-path:none;padding:.5rem;z-index:8}
+#career-action-error{position:fixed;z-index:10;bottom:calc(65px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92%,35rem);background:#573a28;color:#fff3de;border:1px solid #cc995a;border-radius:10px;padding:.75rem;margin:0;box-shadow:0 7px 24px #0007}
