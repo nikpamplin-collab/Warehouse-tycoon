@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {compile,boot,setup} from './runtime.mjs';
+const app=compile(new URL('..',import.meta.url).pathname);
+test('v43 migration preserves the prior slot, old taxed history, rates, and the mortgage already signed',()=>{
+ const base=boot(app,40);setup(base);base.run(`state.month=21;state.player.cash=600000;state.settings.storage=19.25;
+ state.player.history=[{month:20,profit:7800,profitBeforeTax:10000,corporationTax:2200}];
+ d26Loan(state.player,700000,300,'extension');`);
+ const legacy=base.run('JSON.stringify(state)');
+ const saves=new Map([['warehouse_tycoon_dotv43',legacy]]);
+ const g=boot(app,50,saves);
+ assert.equal(g.run('state.month'),21);
+ assert.equal(g.run('state.handlingGraceMonth'),undefined);
+ assert.equal(g.run('state.player.history[0].corporationTax'),2200);
+ assert.equal(g.run('state.settings.storage'),19.25);
+ assert.equal(g.run('state.player.loans[0].payment'),5402.71);
+ assert.equal(g.run('d26MortgageOffer(selectedSite()).deposit'),225000);
+ assert.equal(g.run("d40Quote('north').deposit"),281250);
+ g.run('state.month=22;save()');
+ assert.equal(saves.get('warehouse_tycoon_dotv43'),legacy);
+ assert.equal(JSON.parse(saves.get('warehouse_tycoon_dotv44')).month,22);
+ assert.equal(JSON.parse(saves.get('warehouse_tycoon_dotv44_backup')).month,21);
+});

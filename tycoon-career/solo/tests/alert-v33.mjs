@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {compile,boot,setup} from './runtime.mjs';
+const app=compile(new URL('../',import.meta.url).pathname);
+test('Home shows one 6–7 word warning at the actual limiting asset, or none',()=>{
+ const g=boot(app);setup(g);
+ assert.doesNotMatch(g.u(),/data-scene-hit="capacity-alert"/);
+ g.run('var s=selectedSite();s.racks=9;s.managers=1;s.staff=7;s.mheTrucks=6;s.shiftStaff=[6,1,0];s.contracts=[{name:"Fixture",start:1,end:12,spaces:2400,moves:12000}];render()');
+ assert.equal(g.run('siteCapacity(s,managementPenalty(state.player,s))'),11715);
+ assert.equal(g.run('d33HomeWarning(s).type'),'alert-office');
+ assert.equal(g.run('d33HomeWarning(s).label.split(" ").length'),6);
+ assert.equal((g.u().match(/data-scene-hit="capacity-alert"/g)||[]).length,1);
+ g.run('s.shiftStaff=[4,3,0];render()');assert.doesNotMatch(g.u(),/data-scene-hit="capacity-alert"/);
+ g.run('s.staff=15;s.shiftStaff=[15,0,0];render();');assert.equal(g.run('d33HomeWarning(s).route'),'docks');
+ g.run('d33Popup(0)');
+ assert.match(g.el('dialog').innerHTML,/Dock doors are limiting pallet moves/);
+ assert.match(g.el('dialog').innerHTML,/Open Invest/);
+ g.run('s.contracts[0].spaces=2501;s.contracts[0].moves=0;render();');assert.equal(g.run('d33HomeWarning(s).route'),'storage');
+ g.run('s.staff=0;s.shiftStaff=[0,0,0];s.contracts[0].moves=100;render();');assert.equal(g.run('d33HomeWarning(s).label.split(" ").length'),7);
+});

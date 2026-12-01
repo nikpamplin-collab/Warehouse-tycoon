@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {createEngine} from '../generated/engine.mjs';
+import {roomCreate,roomJoin,roomRead,roomAction,roomLock} from '../src/room.mjs';
+const game=()=>{const e=createEngine(53);return {e,g:e.startCareer()};};
+test('equal solo-style starts; regional market and AI rivals are shared',()=>{
+ const {e,g}=game();const [a,b]=[e.display(g,0),e.display(g,1)];
+ assert.equal(a.player.cash,250000);assert.equal(b.player.cash,a.player.cash);assert.equal(a.sites[0].spaces,b.sites[0].spaces);
+ assert.notEqual(a.sites[0].id,b.sites[0].id);assert.deepEqual(a.tenders,b.tenders);assert.ok(a.ui.rivals.length>=4);
+});
+test('each player runs their own site, staffing, lending, recruitment, and capital projects',()=>{
+ const {e,g}=game(),a=e.display(g,0),site=a.sites[0].id,actions=[
+  {type:'starter'},{type:'racks',site,count:5},{type:'dock',site},{type:'fire',site,stage:'tank'},
+  {type:'hire',site,role:'ops',id:a.sites[0].people[0].candidates[0].id},
+  {type:'ops',site,roster:[3,1,0],trucks:4},{type:'welfare',site,tier:1}
+ ];
+ const x=actions.reduce((s,act)=>e.command(s,0,act),g);
+ const mine=e.display(x,0),theirs=e.display(x,1);
+ assert.equal(mine.player.debt,25000);assert.equal(theirs.player.debt,0);
+ assert.deepEqual(mine.player.sites[0].staffPlan.shifts,[3,1,0]);
+ assert.equal(theirs.player.sites[0].staffPlan,undefined);
+ assert.equal(mine.player.sites[0].peopleHires.length,1);
+ assert.equal(mine.player.sites[0].projects.length,7);
+ assert.doesNotMatch(JSON.stringify(theirs),new RegExp(mine.player.sites[0].id));
+ assert.equal(g.companies[0].cash,250000);
+ const y=e.advance(x);assert.equal(y.month,2);assert.equal(y.companies[0].sites[0].racks,5);
+ assert.equal(y.companies[0].last.corporationTax,0);
+ assert.equal(y.companies[0].sites[0].staff,4);
+});
+test('server rejects another seat’s site, forged credit and illegal rates',()=>{
+ const {e,g}=game();const site=g.companies[1].sites[0].id;
+ for(const act of [{type:'racks',count:3,site},{type:'borrow'},{type:'bid',id:g.world.tenders[0].id,storage:-50,handling:10},{type:'expand',site:g.companies[0].sites[0].id,mortgage:true}]){
+  assert.throws(()=>e.command(g,0,act));assert.equal(g.companies[0].cash,250000);
+ }
+});
+test('locks wait for both players, one shared award, duplicate requests never settle twice',()=>{
+ const r=roomCreate({host:'host',invite:'invite',seed:53,now:0});roomJoin(r,'invite','guest');
+ const act=(seat,a)=>roomAction(r,seat,{month:r.game.month,revision:r.rev[seat],action:a});
+ for(let s=0;s<2;s++){
+  act(s,{type:'racks',site:r.game.companies[s].sites[0].id,count:5});
+  act(s,{type:'ops',site:r.game.companies[s].sites[0].id,roster:[5,0,0],trucks:5});
+ }
+ assert.equal(roomLock(r,0,1).month,1);assert.equal(roomLock(r,1,1).month,2);
+ const match=roomRead(r,0);const offer=match.tenders.find(t=>t.region==='mid'&&t.spaces<=1500);
+ assert.ok(offer);const before=roomRead(r,1).revision;
+ act(0,{type:'bid',id:offer.id,storage:13.75,handling:4.31});
+ const b=roomRead(r,1);
+ assert.equal(b.revision,before);assert.deepEqual(b.bids,{});assert.doesNotMatch(JSON.stringify(b),/13\.75|4\.31/);
+ act(1,{type:'bid',id:offer.id,storage:1,handling:1});
+ assert.equal(roomLock(r,0,2).month,2);const after=roomLock(r,1,2);
+ assert.equal(after.month,3);assert.equal(after.awards.find(x=>x.id===offer.id).winner,'Guest Logistics');
+ assert.equal(roomLock(r,1,2).month,3);
+ assert.equal(r.game.companies[0].sites[0].contracts.filter(k=>k.id===offer.id).length,0);
+ assert.throws(()=>roomAction(r,1,{month:2,revision:0,action:{type:'starter'}}),/month changed/);
+});
+test('a funded mortgage opens a Northern depot in six closes and enables national bidding',()=>{
+ const {e,g}=game(), f=g.companies[0];
+ f.cash=800000;f.history=Array.from({length:9},()=>({profit:60000}));
+ let x=e.command(g,0,{type:'new-site',region:'north',mortgage:true});
+ assert.equal(x.companies[0].loans[0].balance,968750);
+ assert.equal(x.companies[0].sites.length,1);
+ for(let m=0;m<6;m++){
+  x=e.advance(x);
+  assert.equal(x.companies[0].sites.length,m===5?2:1);
+ }
+ assert.equal(x.companies[1].sites.length,1);
+ assert.ok(e.display(x,0).ui.player.sites.some(s=>s.region==='north'));
+});
+test('two eligible multi-region companies compete for one national contract',()=>{
+ const {e,g}=game();
+ for(let i=0;i<2;i++){
+  const s=g.companies[i].sites[0];Object.assign(s,{racks:9,staff:5,shiftStaff:[5,0,0],mheTrucks:5,managers:1});
+  g.companies[i].sites.push({...structuredClone(s),id:'north-'+i,region:'north',name:'Northern depot'});
+ }
+ const t={id:'fixture-national',name:'National test',national:true,regions:['mid','north'],minimum:200,region:'mid',spaces:1000,moves:2000,term:18,start:2,segment:'Retail',marketPrice:1};
+ g.world.tenders=[t];
+ let s=e.command(g,0,{type:'bid',id:t.id,storage:14,handling:4,shares:[500,500]});
+ s=e.command(s,1,{type:'bid',id:t.id,storage:6,handling:2,shares:[500,500]});
+ const r=e.advance(s);
+ assert.equal(r.awards[0].winner,'Guest Logistics');
+ assert.equal(r.companies[1].sites.filter(x=>x.contracts.some(k=>k.nationalGroup===t.id)).length,2);
+ assert.equal(r.companies[0].sites.filter(x=>x.contracts.some(k=>k.nationalGroup===t.id)).length,0);
+});
+test('a 30-month career settles deterministically with snapshots and three regional markets',()=>{
+ const {e,g}=game();
+ for(const c of g.companies){c.cash=2000000;c.sites[0].racks=9;c.sites[0].staff=6;c.sites[0].mheTrucks=6;}
+ function play(start){
+  let x=start;
+  for(let i=0;i<30;i++){
+   for(let seat=0;seat<2;seat++){
+    const d=e.display(x,seat), site=d.sites[0];
+    for(const t of d.tenders.filter(t=>!t.national&&t.region==='mid'&&t.spaces+site.spaces/3<=site.spaces).slice(0,2)){
+     try{x=e.command(x,seat,{type:'bid',id:t.id,storage:16+seat,handling:5});}catch{}
+    }
+   }
+   x=e.advance(JSON.parse(JSON.stringify(x)));
+  }
+  return x;
+ }
+ const a=play(structuredClone(g)), b=play(structuredClone(g));
+ assert.deepEqual(a,b);assert.equal(a.month,31);assert.equal(a.companies.every(x=>x.history.length===30),true);
+ assert.ok(new Set(a.world.tenders.filter(t=>!t.national).map(t=>t.region)).size>=2);
+ assert.ok(JSON.stringify(a).length<400000);
+});
+
+test('Rivals comparison exposes final results, never purchases or bids during the open turn',()=>{
+ const {e,g}=game(), initial=e.display(g,1).comparison;
+ const x=e.command(g,0,{type:'racks',site:g.companies[0].sites[0].id,count:2});
+ assert.deepEqual(e.display(x,1).comparison,initial);
+ const closed=e.advance(x), seen=e.display(closed,1).comparison;
+ assert.equal(seen.month,1);
+ assert.equal(seen.companies[0].cash,Math.round(closed.companies[0].cash));
+ assert.equal(seen.companies[1].profit,Math.round(closed.companies[1].last.profit));
+ assert.deepEqual(Object.keys(seen.companies[0]).sort(),['awards','cash','closed','name','profit','regions','revenue','service','sites']);
+});

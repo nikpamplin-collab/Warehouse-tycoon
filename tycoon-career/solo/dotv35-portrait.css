@@ -1,0 +1,44 @@
+.d35-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.d35-save-error{position:fixed;z-index:7;bottom:calc(58px + env(safe-area-inset-bottom));left:8px;right:8px;margin:0 auto;padding:.65rem;max-width:36rem;background:#512a25;color:#fff1dd;border:1px solid #ffb8af;border-radius:8px}
+.d35-browse{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.55rem;margin:.4rem 0;scroll-margin-top:76px}
+.d35-browse b{font-size:.9rem;color:var(--night-muted)}
+.d35-browse button,.d35-pin,.d35-compare button{min-height:44px}
+.d35-pin{margin-right:auto}
+.d35-pin[aria-pressed=true]{color:var(--night-teal);border:1px solid var(--night-teal)}
+.d35-cap{background:var(--night-inset);border:1px solid var(--night-line);border-radius:8px;margin:.6rem 0;padding:.35rem .55rem}
+.d35-cap small{color:var(--night-muted);font-size:.83rem}
+.d35-cap>div{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:.2rem 0}
+.d35-compare :is(th,td){font-size:clamp(12px,3.35vw,16px);overflow-wrap:anywhere}
+.d35-compare th:first-child{width:27%}
+.d35-compare th button,.d35-compare td button{width:100%;padding-inline:3px;font-size:.9rem}
+.d35-compare-label{color:var(--night-muted);font-size:.87rem}
+.d27-buy .d35-buy-foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem;border-top:1px solid var(--night-line);margin-top:.45rem;padding-top:.45rem}
+.d27-buy .d35-buy-foot .d27-button.wide{width:auto;flex:none;margin:0}
+.d27-buy .d35-buy-foot .d27-effect{min-width:0;margin:0;overflow-wrap:anywhere}
+.d35-capacity{margin:0 0 .5rem}
+@media (max-width:540px) and (orientation:portrait){
+ #d21-plan .d35-capacity{position:sticky;top:calc(55px + max(6px,env(safe-area-inset-top)));z-index:3;background:var(--night-floor);padding:.18rem 0 0}
+ #d21-plan .d35-capacity h3{font-size:17px;margin:.3rem 0 .2rem}
+ #d21-plan .d35-capacity :is(td,th){padding-block:0}
+ #d21-plan .d35-capacity .d27-panel{margin-bottom:4px}
+ #d21-plan .d35-capacity .d27-info{min-height:32px}
+ #d21-plan .d35-capacity .d29-shift-warning{font-size:.8rem;padding:.3rem .45rem;margin:.3rem}
+ #d21-plan .d27-roster{min-height:45px;padding-block:0}
+ #d21-plan .d27-roster-head{min-height:25px;font-size:.8rem}
+ #d21-plan .d30-mood-head h3{font-size:18px}
+ .d27-menu{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:.5rem}
+ .d27-menu button{font-size:.83rem;padding-inline:4px}
+ .d27-buy .d35-buy-foot .d27-effect{font-size:.92rem}
+ .d27-buy .d35-buy-foot .d27-button.wide{max-width:46%;white-space:normal;font-size:.9rem}
+ body[data-d27] :is(input,select,textarea){font-size:max(16px,1em)}
+}
+
+/* On very short phones the sticky capacity shelf can cover the roster controls. */
+@media(max-width:720px) and (max-height:499px){#d21-plan .d35-capacity{position:static}}
+.d45-bid-space{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:.55rem 0;border:1px solid var(--night-line);border-radius:10px;background:var(--night-inset)}
+.d45-bid-space>div{min-width:0;padding:.5rem .55rem;display:grid;justify-items:start;gap:.25rem}
+.d45-bid-space>div+div{border-left:1px solid var(--night-line)}
+.d45-bid-space span{color:var(--night-muted);font-size:.83rem}
+.d45-bid-space b{font-variant-numeric:tabular-nums}
+.d45-bid-warning{display:flex;gap:.45rem;align-items:center;justify-content:space-between;flex-wrap:wrap;border-inline-start:3px solid #e5b66a;padding:.35rem .55rem;margin:.25rem 0 .55rem}
+.d45-bid-warning .d27-button{flex:none}

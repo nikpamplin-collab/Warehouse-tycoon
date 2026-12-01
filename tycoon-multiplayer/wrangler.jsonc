@@ -3,7 +3,37 @@
   "main": "src/worker.mjs",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "assets": {"directory": "public", "binding": "ASSETS", "run_worker_first": ["/api/*"]},
-  "durable_objects": {"bindings": [{"name": "MATCHES", "class_name": "MatchRoom"}]},
-  "migrations": [{"tag": "v1", "new_sqlite_classes": ["MatchRoom"]}]
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*", "/career/*"
+    ]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MATCHES",
+        "class_name": "MatchRoom"
+      },
+      {
+        "name": "CAREERS",
+        "class_name": "CareerRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "MatchRoom"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "CareerRoom"
+      ]
+    }
+  ]
 }

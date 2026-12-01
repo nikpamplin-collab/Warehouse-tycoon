@@ -1,0 +1,12 @@
+.d34-level{margin:.5rem 0 .65rem}
+.d34-level button:disabled{opacity:.60;cursor:not-allowed;color:var(--night-muted);background:var(--night-disabled)}
+.d34-lock{font-size:.83rem;color:var(--night-muted);margin:-.25rem 0 .65rem}
+.d34-popup>p{margin:.45rem 0;font-size:.95rem}
+.d34-split{margin:.7rem 0;table-layout:fixed}
+.d34-split th:first-child{width:26%}
+.d34-split :is(th,td){padding:.3rem .2rem;font-size:clamp(12px,3.6vw,16px);font-weight:700;text-align:center;overflow-wrap:anywhere}
+.d34-split th[scope=row]{text-align:left}
+.d34-split input{width:100%;min-width:0;min-height:44px;margin:0;padding:.3rem .2rem;text-align:center}
+.d34-popup .d27-quote-fields{margin-top:.7rem}
+#d34-fit{font-weight:700;min-height:1.3em}
+.d34-card .d27-tender-title span{overflow-wrap:anywhere}

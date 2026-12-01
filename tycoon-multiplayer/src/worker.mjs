@@ -1,3 +1,5 @@
+import careerWorker,{CareerRoom} from '../../tycoon-career/src/worker.mjs';
+export {CareerRoom};
 import {Problem,roomCreate,roomJoin,roomLock,roomRead,roomSeat} from './room.mjs';
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('');
 const idPattern=/^[a-f0-9]{48}$/;
@@ -21,6 +23,17 @@ export default {
  async fetch(request,env){
   try{
    const u=new URL(request.url), path=u.pathname;
+   if(path==='/api/career'||path.startsWith('/api/career/')){
+    u.pathname=path.replace(/^\/api\/career/,'/api');
+    return careerWorker.fetch(new Request(u,request),{...env,MATCHES:env.CAREERS});
+   }
+   if(path.startsWith('/career/')){
+    const r=await env.ASSETS.fetch(request);
+    if(!r.headers.get('Content-Type')?.includes('text/html'))return r;
+    const h=new Headers(r.headers);
+    h.set('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'none'");
+    return new Response(r.body,{status:r.status,statusText:r.statusText,headers:h});
+   }
    if(!path.startsWith('/api/'))return env.ASSETS.fetch(request);
    if(request.method==='POST'&&request.headers.get('Origin')!==u.origin)throw new Problem(403,'Open the game directly to make changes.');
    if(path==='/api/version'&&request.method==='GET')return json({service:'warehouse-tycoon-duel',beta:1});

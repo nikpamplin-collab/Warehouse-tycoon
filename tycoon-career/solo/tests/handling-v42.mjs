@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {compile,boot,setup} from './runtime.mjs';
+const code=compile(new URL('..',import.meta.url).pathname);
+function game(){const g=boot(code,123);setup(g);g.run('var s=selectedSite();s.ci=1;s.managers=1;s.staff=1;s.shiftStaff=[1,0,0];s.mheTrucks=0;s.racks=9;');return g;}
+test('billable hourly rates halve player handling only; docks and pay stay unchanged',()=>{
+ const g=game();
+ assert.equal(g.run('siteCapacity(s)'),990);
+ assert.equal(g.run('dot19Payroll(s)'),2500);
+ g.run('s.mheTrucks=1');
+ assert.equal(g.run('siteCapacity(s)'),1815);
+ assert.equal(g.run('dot19ShiftPlan(s,1)[0].dock'),9900);
+ assert.equal(g.run('dot17SiteOpsCosts(s).mheCost'),650);
+ g.run('s.automationAssets=[{section:0,expires:25}]');
+ assert.equal(g.run('siteCapacity(s)'),2475);
+});
+test('same 8,500 moves need five forklift operators rather than three; profit reflects labour and kit',()=>{
+ const g=game();
+ g.run(`var c=state.player; s.contracts=[{id:'steady',start:1,end:6,spaces:2200,moves:8500,storage:16,handling:5.5,spot:true}];
+ Math.random=()=>.99;s.staff=3;s.shiftStaff=[3,0,0];s.mheTrucks=3;
+ var low=companyMonth(c,1);
+ s.staff=5;s.shiftStaff=[5,0,0];s.mheTrucks=5;var covered=companyMonth(c,1);`);
+ assert.equal(g.run('low.handled'),5445);
+ assert.equal(g.run('low.missedMoveCharge'),15275);
+ assert.equal(g.run('covered.handled'),8500);
+ assert.equal(g.run('covered.missedMoveCharge'),0);
+ assert.equal(g.run('covered.labour+covered.mheCost-low.labour-low.mheCost'),6300);
+ assert.equal(g.run('covered.profitBeforeTax-low.profitBeforeTax'),25777.5);
+});
+test('existing save keeps old handling for exactly one close and previews the new plan',()=>{
+ const initial=game();
+ const old=initial.run(`state.month=7;state.player.cash=500000;
+ s.staff=3;s.shiftStaff=[3,0,0];s.mheTrucks=3;
+ s.contracts=[{id:'anchor',name:'Anchor',start:7,end:12,spaces:2200,moves:8500,storage:16,handling:5.5,spot:true}];
+ JSON.stringify(state)`);
+ const storage=new Map([['warehouse_tycoon_dotv40',old]]);
+ let g=boot(code,123,storage);
+ assert.equal(g.run('state.month'),7);
+ assert.equal(g.run('state.handlingGraceMonth'),7);
+ assert.equal(g.run('siteCapacity(selectedSite())'),9900);
+ assert.equal(g.run('d21OpsModel(selectedSite(),[3,0,0],3).future'),5445);
+ assert.match(g.run('d27OpsPanel(selectedSite())'),/This month uses the old rates/);
+ assert.match(g.run('d23Signals().join(" ")'),/New handling rates start next month/);
+ g.run('d27Complete(null)');assert.match(g.el('dialog').innerHTML,/Save your next month/);
+ assert.doesNotMatch(g.el('dialog').innerHTML,/Skip up to 3 quiet months/);
+ g.run('let s=selectedSite();d21Draft(s).roster=[5,0,0];d21Draft(s).trucks=5;d21ApplyOps()');
+ g=boot(code,123,storage);
+ assert.equal(g.run('siteCapacity(selectedSite())'),9900);
+ assert.deepEqual(Array.from(g.run('dot19TargetRoster(selectedSite(),state.month+1)')),[5,0,0]);
+ g.run('Math.random=()=>.99;state.tenders=[];state.bids={};nextMonth(true);');
+ assert.equal(g.run('state.player.last.capacity'),9900);
+ assert.equal(g.run('state.player.last.missedMoveCharge'),0);
+ assert.equal(g.run('siteCapacity(selectedSite())'),9075);
+ assert.equal(g.run('d42Notice()'),'');
+ g=boot(code,123,storage);
+ assert.equal(g.run('state.month'),8);assert.equal(g.run('siteCapacity(selectedSite())'),9075);
+ assert.equal(storage.get('warehouse_tycoon_dotv40'),old);
+ assert.equal(g.run('key'),'warehouse_tycoon_dotv44');
+});
+test('new Cash Squeeze opens with paid forklifts and no transition grace',()=>{
+ const g=boot(code,11);g.el('d25-mode').value='cash';setup(g);
+ assert.equal(g.run('state.player.cash'),77000);
+ assert.equal(g.run('dot19TruckCount(selectedSite(),state.month)'),2);
+ assert.equal(g.run('dot17SiteOpsCosts(selectedSite()).mheCost'),1300);
+ assert.equal(g.run('siteCapacity(selectedSite())'),3449);
+ assert.equal(g.run('d42Notice()'),'');
+ assert.match(g.run('d25Challenge()'),/£125,000/);
+});

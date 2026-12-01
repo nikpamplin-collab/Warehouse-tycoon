@@ -1,0 +1,5 @@
+# DOTv34 · National tenders
+- Bids now has Regional tenders and National tenders. National is disabled until you operate in two distinct regions. The first two-region opportunity appears when you unlock it; further offers come occasionally, including three-region jobs of up to 18,000 pallet spaces.
+- One bid and one pair of tariffs for the whole contract. Allocate pallet spaces by region; monthly pallet moves follow the same split. Every region has a minimum allocation and needs a depot. The table compares the split to spare pallet spaces and usable move capacity; staffing and gear already planned for the start count.
+- Capacity and customer budget are checked again when a bid is decided. Both or all three legs are awarded together, charged and operated at their actual depots. Renewals are made as a single bundle. Regional one-site tender rules are unchanged, and bulk bidding never includes national tenders.
+- Save migration preserves the previous release for rollback. No live deployment is part of this branch.

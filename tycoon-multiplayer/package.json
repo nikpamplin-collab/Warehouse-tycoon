@@ -3,12 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=22.16"},
+  "engines": {
+    "node": ">=22.16"
+  },
   "scripts": {
-    "build": "node scripts/build-engine.mjs",
-    "test": "node --test tests/beta.mjs",
+    "build": "node scripts/build-engine.mjs && node scripts/build-career.mjs",
+    "test": "node --test tests/beta.mjs ../tycoon-career/tests/career.mjs",
     "dev": "npm run build && wrangler dev",
     "deploy": "wrangler deploy"
   },
-  "devDependencies": {"wrangler": "4.170.0"}
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
 }
