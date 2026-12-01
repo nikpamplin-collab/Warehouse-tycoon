@@ -12,8 +12,8 @@ let html=raw.slice(0,at)+'</script><script src="career-client.js?ui=2"></script>
 const lobby='<section id="career-lobby" class="panel"><p class="career-kicker">WAREHOUSE TYCOON · MULTIPLAYER</p><h1>Online Career</h1><p>Two companies. One market. Run your own warehouse and compete for the same work.</p><p id="career-error" role="alert"></p><button class="d27-button advance" id="career-create">Create career</button><a href="/">Play the short Duel instead</a></section>';
 const bar='<section id="career-bar" aria-label="Online match"><p id="career-status" role="status"></p><div class="career-links"><button class="d27-button" id="career-invite" hidden>Copy invite</button><details id="career-links"><summary>Match links</summary><button class="d27-button quiet" id="career-recover">Copy my private recovery link</button></details></div><input id="career-link" aria-label="Link to copy" readonly hidden></section><p id="career-action-error" role="alert" hidden></p>';
 html=html.replace('<title>Warehouse Tycoon DOTv44</title>','<title>Warehouse Tycoon | Online Career</title>')
- .replace('</head>','<link rel="stylesheet" href="career-shell.css?ui=2"></head>')
- .replace('<body>','<body data-career-lobby>'+lobby)
+ .replace('</head>','<link rel="stylesheet" href="career-shell.css?ui=3"></head>')
+ .replace('<body>','<body class="career-page" data-career-lobby>'+lobby)
  .replace('<main>','<main>'+bar)
  .replace('DOTv43 · Saved on this device','Online Career · Progress saved online');
 writeFileSync(new URL('index.html',out),html);

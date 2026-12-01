@@ -14,3 +14,10 @@ body[data-career-lobby]>:is(header,main,#dialog){display:none!important}
 body[data-d27]:not([data-d27=office]) #career-bar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0;margin:0}
 body[data-d27]:not([data-d27=office]) #career-bar:focus-within{position:fixed;top:66px;left:8px;right:8px;width:auto;height:auto;overflow:visible;clip-path:none;padding:.5rem;z-index:8}
 #career-action-error{position:fixed;z-index:10;bottom:calc(65px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92%,35rem);background:#573a28;color:#fff3de;border:1px solid #cc995a;border-radius:10px;padding:.75rem;margin:0;box-shadow:0 7px 24px #0007}
+
+/* Match the solo type scale instead of letting mobile browsers inflate text per block.
+   Keep pinch/page zoom available and retain the shared 16px minimum on mobile inputs. */
+body.career-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* In Online Career the capacity table belongs to the page scroll, not a pinned shelf. */
+body.career-page #d21-plan .d35-capacity{position:static;top:auto;z-index:auto}
