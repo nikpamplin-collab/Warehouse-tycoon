@@ -3,7 +3,7 @@ import test from 'node:test';
 import {boot,compile,setup} from './runtime.mjs';
 const script=compile(process.cwd());
 const game=()=>{const g=boot(script);setup(g);g.run('this.crypto={randomUUID:()=>"12345678-aaaa-4bbb-8ccc-123456789abc"}; state.rivals=[]; state.player.cash=1e7;');return g;};
-test('month 360 settles, records cash net of all debt, and stops month 361',()=>{
+test('month 360 settles, records cash net of all debt, and freezes it as the player continues',()=>{
  const g=game();
  g.run('state.month=359; state.player.loans=[{balance:100000,months:12,payment:9500,rate:.006,purpose:"starter"},{balance:350000,months:290,payment:3000,rate:.006,purpose:"new-site"}]; state.player.debt=450000; nextMonth(true);');
  assert.equal(g.run('state.careerResult'),undefined);
@@ -12,16 +12,16 @@ test('month 360 settles, records cash net of all debt, and stops month 361',()=>
  assert.equal(g.run('state.careerResult.debt'),g.run('Math.round(state.player.debt*100)'));
  assert.ok(g.run('state.careerResult.debt')>30000000);
  assert.equal(g.run('state.careerResult.score'),g.run('Math.round(state.player.cash*100)-Math.round(state.player.debt*100)'));
- assert.equal(g.run('state.finished'),true);
+ assert.equal(g.run('state.finished'),false);
  const before=g.run('JSON.stringify(state.careerResult)');
  g.run('nextMonth(true); render()');
- assert.equal(g.run('state.player.last.month'),360);
+ assert.equal(g.run('state.player.last.month'),361);
  assert.equal(g.run('JSON.stringify(state.careerResult)'),before);
- assert.match(g.el('metrics').innerHTML,/Career complete/);
+ assert.match(g.el('metrics').innerHTML,/Complete month/);
  g.run("tab='history';render()");
  assert.match(g.el('view').innerHTML,/Hall of Fame/);
  g.run('d45HallResult()');
- assert.match(g.el('dialog').innerHTML,/30-year career complete/);
+ assert.match(g.el('dialog').innerHTML,/Year 30 complete/);
  assert.match(g.el('dialog').innerHTML,/loans and mortgages/);
  assert.match(g.el('dialog').innerHTML,/Choose a nickname/);
  const reloaded=boot(script,731,g.store);
@@ -46,6 +46,6 @@ test('past-year-30 legacy saves are not ranked on today’s cash',()=>{
  const g=game();
  g.run('state.month=385; save()');
  const reloaded=boot(script,731,g.store);
- assert.equal(reloaded.run('state.careerResult.legacy'),true);
- assert.equal(reloaded.run('state.careerResult.score'),undefined);
+ assert.equal(reloaded.run('state.finished'),false);
+ assert.equal(reloaded.run('state.careerResult'),undefined);
 });
