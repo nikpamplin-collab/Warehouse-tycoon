@@ -175,3 +175,22 @@ test('live standings snapshot is settled pence, never open-turn spending or riva
  assert.equal('liveSnapshots' in roomRead(r,1),false);
  assert.equal('debt' in roomRead(r,1).comparison.companies[0],false);
 });
+
+test('optional default rates are blank until set, private per seat, and only add eligible regional bids',()=>{
+ const r=roomCreate({host:'host',invite:'invite',seed:53,now:0});roomJoin(r,'invite','guest');
+ const mine=r.game.companies[0].sites[0];mine.racks=9;
+ const t=r.game.world.tenders.find(x=>x.region==='mid'&&!x.national&&x.spaces<=2500);assert.ok(t);
+ r.game.world.tenders.push({...t,id:'existing-default-test'},{...t,id:'national-default-test',national:true});
+ const apply=(seat,action)=>roomAction(r,seat,{month:1,revision:r.rev[seat],action});
+ assert.equal(roomRead(r,0).ui.bidDefaults,null);
+ assert.throws(()=>apply(0,{type:'bid-all'}),/Set both default rates/);
+ assert.throws(()=>apply(0,{type:'set-bid-defaults',storage:8}),/Enter both/);
+ assert.deepEqual(apply(0,{type:'set-bid-defaults',storage:0,handling:4.31}).ui.bidDefaults,{storage:0,handling:4.31});
+ apply(0,{type:'bid',id:'existing-default-test',storage:12,handling:5});
+ const placed=apply(0,{type:'bid-all'}).bids;
+ assert.deepEqual(placed[t.id],{storage:0,handling:4.31});
+ assert.deepEqual(placed['existing-default-test'],{storage:12,handling:5});
+ assert.equal(placed['national-default-test'],undefined);
+ assert.equal(roomRead(r,1).ui.bidDefaults,null);
+ assert.deepEqual(roomRead(r,1).bids,{});
+});

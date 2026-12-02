@@ -40,6 +40,7 @@ function loadSeat(root,seat){
  rng=root.rng>>>0;otherCompany=root.companies[1-seat];
  const meta=root.meta[seat];
  state={...clone(root.world),player:clone(root.companies[seat]),month:root.month,settings:clone(meta.settings),peoplePool:clone(meta.peoplePool),bids:clone(meta.bids),finished:!!root.companies[seat].bankrupt};
+ state.bidDefaults=clone(meta.bidDefaults??null);
  state.firstContract=clone(meta.firstContract??null);state.challenge=clone(meta.challenge??null);
  window.scrollTo=noWrite;
  save=noWrite;render=noWrite;
@@ -47,7 +48,7 @@ function loadSeat(root,seat){
 }
 function takeSeat(root,seat){
  root.companies[seat]=state.player;
- root.meta[seat]={...root.meta[seat],firstContract:state.firstContract,challenge:state.challenge,settings:state.settings,peoplePool:state.peoplePool??null,bids:state.bids};
+ root.meta[seat]={...root.meta[seat],firstContract:state.firstContract,challenge:state.challenge,settings:state.settings,bidDefaults:state.bidDefaults,peoplePool:state.peoplePool??null,bids:state.bids};
 }
 function ownSite(ref){
  const s=state.player.sites.find(x=>x.id===ref);
@@ -67,7 +68,15 @@ function apply(act){
   c.name=name;return;
  }
  if(act.type==='skip-guide'){if(state.firstContract)state.firstContract.mode='sandbox';return;}
- if(act.type==='bid-all'||act.type==='default')invalid('Set both prices for each tender.');
+ if(act.type==='set-bid-defaults'){
+  need(quotePrice(act.storage)&&quotePrice(act.handling),'Enter both default rates from £0 to £1,000.');
+  state.bidDefaults={storage:Math.round(act.storage*100)/100,handling:Math.round(act.handling*100)/100};return;
+ }
+ if(act.type==='bid-all'){
+  need(state.bidDefaults&&d27RatePairOK(state.bidDefaults),'Set both default rates first.');
+  for(const t of d27BulkTenders(state))state.bids[t.id]={...state.bidDefaults};
+  return;
+ }
  if(act.type==='share'){
   const f=state.rivals.find(r=>r.name===act.name&&r.ai&&!r.bankrupt);
   need(f,'Investment not available.');
@@ -268,7 +277,7 @@ function display(root,seat){
  loadSeat(root,seat);
  const c=state.player,opp=root.companies[1-seat];
  // Do not transmit opponent contracts, cash, staffing, bid book or project plans.
- const ui={month:state.month,player:c,rivals:state.rivals.filter(x=>x.ai),tenders:state.tenders,bids:state.bids,economy:state.economy,settings:state.settings,
+ const ui={month:state.month,player:c,rivals:state.rivals.filter(x=>x.ai),tenders:state.tenders,bids:state.bids,economy:state.economy,settings:state.settings,bidDefaults:state.bidDefaults,
   peoplePool:state.peoplePool,log:root.personal?.[seat]??[],events:[],bankruptOffers:state.bankruptOffers,finished:c.bankrupt,setupDone:true,seed:state.seed,milestones:root.meta[seat].milestones??[],achievements:root.meta[seat].achievements??[],careerResult:root.meta[seat].careerResult??null,firstContract:state.firstContract,challenge:state.challenge};
  return {version:VERSION,ui,month:state.month,player:c,settings:state.settings,bids:state.bids,economy:state.economy.phase,
   publicRival:{name:opp.name,closed:opp.bankrupt},comparison:root.publicScores,

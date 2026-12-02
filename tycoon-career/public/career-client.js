@@ -152,7 +152,8 @@ function careerBid(type,id,shares){
 d27FinishBid=(i,withdraw)=>careerBid(withdraw?'withdraw':'bid',state.tenders[i]?.id);
 placeBid=id=>careerBid('bid',id);removeBid=id=>careerBid('withdraw',id);
 d34Submit=(i,withdraw)=>{const t=state.tenders[i];if(t)return careerBid(withdraw?'withdraw':'bid',t.id,withdraw?undefined:d34Read(t));};
-bidAll=()=>false;
+setBidDefaults=rates=>careerAction({type:'set-bid-defaults',...rates});
+bidAll=()=>careerAction({type:'bid-all'});
 setRate=()=>false;
 async function makeCareer(){
  try{const entry=await careerFetch('/rooms',{mode:car('mode').value,guide:car('guide').checked},null);matches=null;remember(entry);d27Close(false);await forecastCareer();}
