@@ -21,11 +21,25 @@ async function body(req){
  catch{}
  throw new Problem(400,'Invalid input.');
 }
+async function duelHallScore(env,id,req){
+ if(!idPattern.test(id||''))return null;
+ const auth=await hash(req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{48})$/)?.[1]);
+ if(!auth)return null;
+ const room=env.MATCHES.get(env.MATCHES.idFromName(id));
+ const r=await room.fetch('https://room.internal/hall-score',{headers:{'X-Seat-Digest':auth}});
+ if(!r.ok)return null;
+ const x=await r.json();
+ const h=await hash(id);
+ const entry=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('duel-hall:'+h+':'+x.seat))).slice(0,16);
+ entry[6]=(entry[6]&15)|80;entry[8]=(entry[8]&63)|128;
+ const t=Array.from(entry,b=>b.toString(16).padStart(2,'0')).join('');
+ return {id:t.slice(0,8)+'-'+t.slice(8,12)+'-'+t.slice(12,16)+'-'+t.slice(16,20)+'-'+t.slice(20,32),score:x.score};
+}
 export default {
  async fetch(request,env){
   try{
    const u=new URL(request.url), path=u.pathname;
-   if(path==='/api/hall-of-fame')return await hallRoute(request,env);
+   if(path==='/api/hall-of-fame')return await hallRoute(request,env,(id,request)=>duelHallScore(env,id,request));
    if(path==='/api/career'||path.startsWith('/api/career/')){
     u.pathname=path.replace(/^\/api\/career/,'/api');
     return careerWorker.fetch(new Request(u,request),{...env,MATCHES:env.CAREERS});
@@ -100,6 +114,11 @@ export class MatchRoom {
     }
     if(!old||old.expires<=now)throw new Problem(404,'That room does not exist or has expired.');
     if(path==='/view')return roomRead(old,roomSeat(old,auth));
+    if(path==='/hall-score'){
+     const seat=roomSeat(old,auth),v=roomRead(old,seat),f=old.game.firms[seat];
+     if(!v.joined||!v.done||v.month<=v.duration||f.bankrupt)throw new Problem(409,'Complete the Duel first.');
+     return {seat,score:Math.round(f.cash*100)-Math.round((f.debt||0)*100)};
+    }
     if(path==='/join'){
      const res=roomJoin(old,input.invite,input.guest);this.put('room',old);return res;
     }

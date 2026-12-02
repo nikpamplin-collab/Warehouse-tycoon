@@ -10,7 +10,7 @@ const make=()=>{
  const db=new DatabaseSync(':memory:');
  const hall=new HallOfFame({storage:{sql:{exec(q,...a){
   const p=db.prepare(q);
-  if(q.startsWith('SELECT')){const rows=p.all(...a);return {toArray:()=>rows,one:()=>rows[0]};}
+  if(/^(SELECT|PRAGMA)/.test(q)){const rows=p.all(...a);return {toArray:()=>rows,one:()=>rows[0]};}
   return p.run(...a);
  }}}});
  const env={HALL:{idFromName:s=>s,get:()=>({fetch:(url,init)=>hall.fetch(new Request(url,init))})}};
@@ -33,7 +33,7 @@ test('net cash ranks across independent players, ties share a place and re-entry
  const board=await (await g.get(id(1))).json();
  assert.equal(board.rank,3);
  assert.deepEqual(board.rows.map(r=>[r.rank,r.score]),[[1,300],[1,300],[3,200],[4,-100]]);
- assert.ok(board.rows.every(r=>Object.keys(r).sort().join(',')==='name,rank,score'));
+ assert.ok(board.rows.every(r=>Object.keys(r).sort().join(',')==='mode,name,rank,score'));
 });
 test('rejects incomplete careers, invalid values and markup nicknames',async()=>{
  const g=make();

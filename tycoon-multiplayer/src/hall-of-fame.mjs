@@ -1,6 +1,6 @@
 const PATH='/api/hall-of-fame';
 const SOLO_ORIGIN='https://nikpamplin-collab.github.io';
-const UUID=/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
+const UUID=/^[\da-f]{8}-[\da-f]{4}-[45][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
 const MAX_MONEY=1e13; // integer pence
 function response(data,status=200){
  return new Response(data===null?null:JSON.stringify(data),{status,headers:{
@@ -25,10 +25,10 @@ const isAmount=n=>Number.isSafeInteger(n)&&Math.abs(n)<=MAX_MONEY;
 const cleanName=name=>typeof name==='string'?name.normalize('NFC').trim():'';
 export function validEntry(input){
  const name=cleanName(input?.name);
- return UUID.test(input?.id||'')&&input.month===360&&isAmount(input.cash)&&isAmount(input.debt)&&input.debt>=0&&
+ return UUID.test(input?.id||'')&&input.id[14]==='4'&&input.month===360&&isAmount(input.cash)&&isAmount(input.debt)&&input.debt>=0&&
   /^\p{L}[\p{L}\p{N} ._'-]{0,31}$/u.test(name)?{id:input.id.toLowerCase(),name,score:input.cash-input.debt}:null;
 }
-export async function hallRoute(req,env){
+export async function hallRoute(req,env,duelResult){
  const url=new URL(req.url);
  if(url.pathname!==PATH)return null;
  if(!env.HALL)return response({error:'The board is not available.'},503);
@@ -39,11 +39,27 @@ export async function hallRoute(req,env){
  if(req.method==='GET'){
   const id=url.searchParams.get('entry');
   if(id&&!UUID.test(id))return response({error:'Invalid entry.'},400);
-  return room.fetch('https://hall.internal/rank'+(id?'?entry='+id.toLowerCase():''));
+  const q=new URLSearchParams();
+  if(id)q.set('entry',id.toLowerCase());
+  const mode=url.searchParams.get('mode');
+  if(['free-play','duel'].includes(mode))q.set('mode',mode);
+  return room.fetch('https://hall.internal/rank?'+q);
  }
  if(req.method!=='POST')return response({error:'Method not allowed.'},405);
  if(!origin)return response({error:'Open the game to enter the board.'},403);
- const entry=validEntry(await parse(req));
+ const input=await parse(req);
+ let entry;
+ if(input?.mode==='duel'){
+  if(origin!==url.origin)return response({error:'Enter Duel scores from the match.'},403);
+  const name=cleanName(input.name);
+  if(!/^\p{L}[\p{L}\p{N} ._'-]{0,31}$/u.test(name))return response({error:'Enter a nickname.'},400);
+  const verified=await duelResult?.(input.room,req);
+  if(!verified)return response({error:'Complete a 12-month Duel with a solvent company first.'},409);
+  entry={...verified,name,mode:'duel'};
+ }else if(!input?.mode||input.mode==='free-play'){
+  const checked=validEntry(input);
+  if(checked)entry={...checked,mode:'free-play'};
+ }
  if(!entry)return response({error:'Enter a valid completed career and nickname.'},400);
  return room.fetch('https://hall.internal/rank',{method:'POST',body:JSON.stringify(entry)});
 }
@@ -51,7 +67,8 @@ export async function hallRoute(req,env){
 export class HallOfFame {
  constructor(ctx){
   this.sql=ctx.storage.sql;
-  this.sql.exec('CREATE TABLE IF NOT EXISTS finishes (id TEXT PRIMARY KEY, name TEXT NOT NULL, score INTEGER NOT NULL, submitted INTEGER NOT NULL)');
+  this.sql.exec("CREATE TABLE IF NOT EXISTS finishes (id TEXT PRIMARY KEY, name TEXT NOT NULL, score INTEGER NOT NULL, submitted INTEGER NOT NULL, mode TEXT NOT NULL DEFAULT 'free-play')");
+  if(!this.sql.exec('PRAGMA table_info(finishes)').toArray().some(r=>r.name==='mode'))this.sql.exec("ALTER TABLE finishes ADD COLUMN mode TEXT NOT NULL DEFAULT 'free-play'");
   this.sql.exec('CREATE INDEX IF NOT EXISTS finishes_score ON finishes(score DESC, submitted, id)');
   this.sql.exec('CREATE INDEX IF NOT EXISTS finishes_submitted ON finishes(submitted)');
  }
@@ -65,13 +82,15 @@ export class HallOfFame {
     const now=Date.now(), today=Math.floor(now/86400000)*86400000;
     const count=this.sql.exec('SELECT count(*) AS n FROM finishes WHERE submitted>=?',today).one().n;
     if(count>=250)return response({error:'The entry limit for today was reached. Try again tomorrow.'},429);
-    this.sql.exec('INSERT INTO finishes (id,name,score,submitted) VALUES (?,?,?,?)',id,entry.name,entry.score,now);
+    this.sql.exec('INSERT INTO finishes (id,name,score,submitted,mode) VALUES (?,?,?,?,?)',id,entry.name,entry.score,now,entry.mode);
    }
   }
   const own=id?this.sql.exec('SELECT score FROM finishes WHERE id=?',id).toArray()[0]:null;
   const rank=own?1+this.sql.exec('SELECT count(*) AS n FROM finishes WHERE score>?',own.score).one().n:null;
-  if(post)return response({rank});
-  const rows=this.sql.exec('SELECT name, score, rank() OVER (ORDER BY score DESC) AS rank FROM finishes ORDER BY score DESC, submitted, id LIMIT 25').toArray();
+  if(post)return response({rank,entry:id});
+  const filter=u.searchParams.get('mode');
+  const mode=['free-play','duel'].includes(filter)?filter:null;
+  const rows=this.sql.exec('SELECT name, score, mode, rank() OVER (ORDER BY score DESC) AS rank FROM finishes'+(mode?' WHERE mode=?':'')+' ORDER BY score DESC, submitted, id LIMIT 25',...(mode?[mode]:[])).toArray();
   return response({rows,rank});
  }
 }

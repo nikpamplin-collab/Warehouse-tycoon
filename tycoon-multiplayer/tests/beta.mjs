@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {DatabaseSync} from 'node:sqlite';
-import worker,{MatchRoom} from '../src/worker.mjs';
+import worker,{MatchRoom,HallOfFame} from '../src/worker.mjs';
 import {createEngine} from '../generated/engine.mjs';
 
 const origin='https://duel.example.test';
@@ -12,12 +12,12 @@ function deploy(){
  function storage(key){
   if(vault.has(key))return vault.get(key);
   const db=new DatabaseSync(':memory:');
-  const s={sql:{exec(query,...bindings){if(query.startsWith('SELECT'))return db.prepare(query).all(...bindings);db.prepare(query).run(...bindings);return[];}},
+  const s={sql:{exec(query,...bindings){if(/^(SELECT|PRAGMA)/.test(query)){const rows=db.prepare(query).all(...bindings);return Object.assign(rows,{toArray:()=>rows,one:()=>rows[0]});}db.prepare(query).run(...bindings);return[];}},
    transactionSync(fn){db.exec('BEGIN IMMEDIATE');try{const out=fn();db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}},
    async setAlarm(when){s.alarm=when;}};
   vault.set(key,s);return s;
  }
- const env={ASSETS:{fetch:()=>new Response('<h1>Duel</h1>')},MATCHES:{idFromName:name=>name,get(key){
+ const env={HALL:{idFromName:name=>name,get(key){const room=new HallOfFame({storage:storage(key)});return {fetch:(url,options)=>room.fetch(new Request(url,options))};}},ASSETS:{fetch:()=>new Response('<h1>Duel</h1>')},MATCHES:{idFromName:name=>name,get(key){
   if(!objects.has(key))objects.set(key,new MatchRoom({storage:storage(key)}));
   const instance=objects.get(key);return {fetch:(url,options)=>instance.fetch(new Request(url,options))};
  }}};
@@ -95,4 +95,28 @@ test('a full 12-month match can settle identically from durable save and ends wi
  assert.deepEqual(a,b);assert.equal(a.month,13);
  assert.equal(e.view(a,0).done,true);assert.equal(e.view(a,0).score.length,2);
  assert.equal(a.firms.every(f=>f.history.length===12),true);
+});
+test('one shared board stores solo and server-verified Duel entries across seats and restarts',async()=>{
+ const b=deploy(),h=await b.host(),g=await b.join(h);
+ const path='/api/hall-of-fame', duo={mode:'duel',room:h.id,name:'Player One',cash:99999999999};
+ await b.call(path,{token:h.seatToken,body:duo,code:409});
+ await b.call(path,{from:'https://nikpamplin-collab.github.io',body:{id:'f2d7264c-1314-4bef-93c1-000000000001',month:360,cash:50000,debt:30000,name:'Solo Player'}});
+ const room=b;
+ for(let i=1;i<=12;i++){
+  const a=await room.read(h),c=await room.read(h,g.seatToken);
+  const bid=(v,n)=>{const x=v.tenders.find(x=>x.fit);return x?{[x.id]:{storage:16-n,handling:5}}:{};};
+  await b.lock(h,h.seatToken,i,plan(bid(a,0)));
+  await b.lock(h,g.seatToken,i,plan(bid(c,1)));
+ }
+ await b.call(path,{token:'bb'.repeat(24),body:duo,code:409});
+ const one=await b.call(path,{token:h.seatToken,body:duo});
+ const two=await b.call(path,{token:g.seatToken,body:{...duo,name:'Player Two'}});
+ assert.notEqual(one.entry,two.entry);
+ b.restart();
+ assert.equal((await b.call(path,{token:h.seatToken,body:duo})).entry,one.entry);
+ const all=await b.call(path);
+ assert.deepEqual(all.rows.map(x=>x.mode).sort(),['duel','duel','free-play']);
+ assert.ok(all.rows.every(x=>x.score!==duo.cash));
+ assert.equal((await b.call(path+'?mode=duel')).rows.length,2);
+ assert.ok((await b.call(path+'?entry='+one.entry)).rank>0);
 });

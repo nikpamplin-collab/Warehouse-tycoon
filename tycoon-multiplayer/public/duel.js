@@ -5,6 +5,8 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const high=/^[a-f0-9]{48}$/;
 const newToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 let seat=null,data=null,draft=null,draftMonth=null,locked=false,started=false;
+const hallToggle=document.querySelector("#hall-toggle"),hallBoard=document.querySelector("#hall-board");
+let hallRank=null;
 function save(x){
  seat=x;
  try{if(x)localStorage.setItem(stateKey,JSON.stringify(x));else localStorage.removeItem(stateKey);}
@@ -53,7 +55,8 @@ function render(){
  if(done){
   const order=[...data.score].sort((a,b)=>Number(a.bankrupt)-Number(b.bankrupt)||b.cash-a.cash);
   const tied=order[0].bankrupt===order[1].bankrupt&&order[0].cash===order[1].cash;
-  app.innerHTML=heading+kpi+'<article><h2>'+(tied?'Draw':esc(order[0].name)+' wins')+'</h2><p>The solvent company with the most cash wins.</p>'+order.map(x=>'<p>'+esc(x.name)+': '+gbp(x.cash)+(x.bankrupt?' · Bankrupt':'')+'</p>').join('')+'</article>'+results+back+'<button data-action="leave">Start another match</button>';
+  const entry=data.month>data.duration&&!me.bankrupt&&!data.score[data.seat]?.bankrupt?'<article><h2>Hall of Fame</h2><p>Enter your net cash score under a nickname. Only your nickname, mode and score are shown.</p><label for="hall-nickname">Nickname<input id="hall-nickname" maxlength="32" autocomplete="off"></label><button data-action="hall-submit">Enter Hall of Fame</button><p id="hall-status" role="status"></p></article>':'';
+  app.innerHTML=heading+kpi+'<article><h2>'+(tied?'Draw':esc(order[0].name)+' wins')+'</h2><p>The solvent company with the most cash wins.</p>'+order.map(x=>'<p>'+esc(x.name)+': '+gbp(x.cash)+(x.bankrupt?' · Bankrupt':'')+'</p>').join('')+'</article>'+entry+results+back+'<button data-action="leave">Start another match</button>';
   return;
  }
  const field=(label,key,value,min,max,step=1)=>'<label>'+label+'<input data-key="'+key+'" type="number" inputmode="decimal" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(value??'')+'"'+(data.ready?' disabled':'')+'></label>';
@@ -109,7 +112,13 @@ app.addEventListener('click',async e=>{
    case 'invite':await copy(link('invite',seat.invite));break;
    case 'recover':await copy(link('seat',seat.seatToken));break;
    case 'refresh':if(!started)await boot();else await refresh();break;
-   case 'leave':save(null);data=null;draft=null;draftMonth=null;render();break;
+   case 'hall-submit':{
+    const name=document.querySelector('#hall-nickname').value.trim(), status=document.querySelector('#hall-status');
+    if(!/^\p{L}[\p{L}\p{N} ._'-]{0,31}$/u.test(name))throw Error('Enter a nickname starting with a letter.');
+    const x=await api('/hall-of-fame',{payload:{mode:'duel',room:seat.id,name}});
+    hallRank=x.rank;status.textContent='Your overall place: #'+x.rank+'.';hallBoard.hidden=false;hallToggle.setAttribute('aria-expanded','true');await drawHall('duel');break;
+   }
+   case 'leave':hallRank=null;save(null);data=null;draft=null;draftMonth=null;render();break;
    case 'lock':{
     if([...app.querySelectorAll('input[type=number]')].some(x=>!x.disabled&&!x.validity.valid))throw Error('Check the figures you entered.');
     const {rates,...plan}=draft;model(await api(roomPath()+'/lock',{payload:{month:data.month,plan}}));break;
@@ -118,6 +127,19 @@ app.addEventListener('click',async e=>{
  }catch(e){errorBox.textContent=e.message;}
  finally{locked=false;if(btn.isConnected)btn.disabled=false;}
 });
+async function drawHall(mode='duel'){
+ hallBoard.innerHTML='<h2>Hall of Fame</h2><label for="hall-mode">Show scores</label><select id="hall-mode"><option value="">All modes</option><option value="duel">Duel</option><option value="free-play">Free Play</option></select><div id="hall-results">Loading scores…</div>';
+ hallBoard.querySelector('select').value=mode;
+ const results=hallBoard.querySelector('#hall-results');
+ try{
+  const {rows}=await api('/hall-of-fame?mode='+encodeURIComponent(mode),{auth:false});
+  if(!results.isConnected)return;
+  const money=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
+  results.innerHTML=(hallRank?'<p>Your overall place: #'+hallRank+'.</p>':'')+(rows.length?'<ol class="hall-list">'+rows.map(x=>'<li value="'+x.rank+'"><b>'+esc(x.name)+'</b> · '+(x.mode==='duel'?'Duel':'Free Play')+' · '+money.format(x.score/100)+'</li>').join('')+'</ol>':'<p>No scores yet.</p>');
+ }catch{if(results.isConnected)results.textContent='Leaderboard unavailable. Try again when online.';}
+}
+hallToggle?.addEventListener('click',()=>{hallBoard.hidden=!hallBoard.hidden;hallToggle.setAttribute('aria-expanded',String(!hallBoard.hidden));if(!hallBoard.hidden)drawHall();});
+hallBoard?.addEventListener('change',e=>{if(e.target.id==='hall-mode')drawHall(e.target.value);});
 render();
 boot().then(()=>{started=true;}).catch(e=>{errorBox.textContent=e.message;app.innerHTML='<button data-action="refresh">Retry</button>';});
 setInterval(()=>{if(seat&&!locked&&!document.hidden&&!data?.done)refresh().catch(()=>{});},6500);
