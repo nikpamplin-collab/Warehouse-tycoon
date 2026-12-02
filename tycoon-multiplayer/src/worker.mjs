@@ -1,3 +1,5 @@
+import {hallRoute, HallOfFame} from './hall-of-fame.mjs';
+export {HallOfFame};
 import careerWorker,{CareerRoom} from '../../tycoon-career/src/worker.mjs';
 export {CareerRoom};
 import {Problem,roomCreate,roomJoin,roomLock,roomRead,roomSeat} from './room.mjs';
@@ -23,6 +25,7 @@ export default {
  async fetch(request,env){
   try{
    const u=new URL(request.url), path=u.pathname;
+   if(path==='/api/hall-of-fame')return await hallRoute(request,env);
    if(path==='/api/career'||path.startsWith('/api/career/')){
     u.pathname=path.replace(/^\/api\/career/,'/api');
     return careerWorker.fetch(new Request(u,request),{...env,MATCHES:env.CAREERS});
