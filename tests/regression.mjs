@@ -7,7 +7,7 @@ import {test} from 'node:test';
 import {compile,boot,setup} from './runtime.mjs';
 const here=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'), compiler=compile(here);
 const optionalV12=process.env.WT_V12_FOLDER;
-const release=fs.readFileSync(path.join(here,'index.html'),'utf8').match(/<title>Warehouse Tycoon (DOTv[0-9]+)<\/title>/)?.[1];
+const release=fs.readFileSync(path.join(here,'index.html'),'utf8').match(/<title>Warehouse Tycoon (DOTv[0-9]+(?:\.[0-9]+)*)<\/title>/)?.[1];
 const asJSON=x=>JSON.parse(JSON.stringify(x));
 test('new game and all six tabs render',()=>{
  const g=boot(compiler);assert.match(g.el('dialog').innerHTML,/Start your logistics business/);
