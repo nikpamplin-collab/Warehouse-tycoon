@@ -208,18 +208,19 @@ function d27Ops(){
 }
 function d27Investment(){
  const s=selectedSite(), c=state.player, r=regionOf(selected);
- const categories=[['storage','Racking &amp; docks'],['flow','Automation'],['risk','Fire protection'],['bank','Borrowing'],['welfare','Welfare']];
- let html=d27Heading('Invest',s)+'<div class="d27-menu" aria-label="Investment options">'+categories.map(([k,label])=>'<button type="button" data-d27-invest="'+k+'" aria-pressed="'+(D21.upgrade===k)+'" onclick="d27Upgrade(\''+k+'\')">'+label+'</button>').join('')+'</div>'+
+ const active=!s&&D21.upgrade!=='bank'?'expansion':D21.upgrade;
+ const categories=[['storage','Racking &amp; docks'],['expansion','Expansion'],['improvement','Improvement'],['flow','Automation'],['risk','Fire protection'],['bank','Borrowing'],['welfare','Welfare']];
+ let html=d27Heading('Invest',s)+'<div class="d27-menu" aria-label="Investment options">'+categories.map(([k,label])=>'<button type="button" data-d27-invest="'+k+'" aria-pressed="'+(active===k)+'"'+(!s&&!['expansion','bank'].includes(k)?' disabled':'')+' onclick="d27Upgrade(\''+k+'\')">'+label+'</button>').join('')+'</div>'+
    '<div class="d27-cost d27-cash"><b>Cash available</b><strong>'+cash(c)+'</strong></div>';
  if(D21.upgrade==='bank')return html+d27Bank();
  if(D21.upgrade==='welfare'&&s)return html+d31WelfareInvest(s);
- if(!s)return html+d40Invest(r.id);
- if(d40Pending(r.id))html+=d40Invest(r.id);
- html+='<div id="d15-investment"><div id="d21-upgrade">'+d27Orders(s)+'</div></div>';
- return html+d27Expansion(s)+(s.projects.length?d27Panel('<div class="d27-with-info"><h3 id="d15-projects">Work in progress · '+s.projects.length+'</h3></div>'+s.projects.map((p,i)=>'<div class="d27-project"><b>'+esc(p.type==='CI'?'Continuous improvement programme':p.type)+'</b><span>'+num(p.remaining)+' '+(p.remaining===1?'month':'months')+'</span>'+d27Button('Cancel','cancelProject('+i+')',p.mortgaged||p.type==='Replacement','quiet')+'</div>').join('')):'<div id="d15-projects"></div>');
+ if(D21.upgrade==='expansion'||!s){
+  html+=d46ExpansionView(s,r.id);
+ }else html+='<div id="d15-investment"><div id="d21-upgrade">'+d27Orders(s)+'</div></div>';
+ return html+(s?.projects.length?d27Panel('<div class="d27-with-info"><h3 id="d15-projects">Work in progress · '+s.projects.length+'</h3></div>'+s.projects.map((p,i)=>'<div class="d27-project"><b>'+esc(p.type==='CI'?'Continuous improvement programme':p.type)+'</b><span>'+num(p.remaining)+' '+(p.remaining===1?'month':'months')+'</span>'+d27Button('Cancel','cancelProject('+i+')',p.mortgaged||p.type==='Replacement','quiet')+'</div>').join('')):'<div id="d15-projects"></div>');
 }
 function d27Upgrade(k){
- if(!['storage','flow','risk','bank','welfare'].includes(k))return;
+ if(!['storage','flow','risk','bank','welfare','improvement','expansion'].includes(k))return;
  D21.upgrade=k; render();document.querySelector('[data-d27-invest="'+k+'"]')?.focus({preventScroll:true});
 }
 function d27Buy(title,price,lead,impact,action,disabled,id,help,extra='',label='',anchor=''){
@@ -265,10 +266,13 @@ function d27Orders(s){
    d27Buy('Dock door',fmt(quote.cost),'1 month',dockEffect,"orderWarehouseFacility(\'dock\')",!quote.available||off(quote.cost),'buydock',
    (!quote.available?(quote.queued?'A dock door is on order. ':'No spare dock positions. '):'')+'Extra dock capacity is based on the saved staffing plan. Labour can still limit output.',doorLine, 'Buy dock door','d17-facilities');
  }
+ if(group==='improvement'){
+  const ci=dot19CIAvailable(s,state.month),cost=ciCost(s);
+  return d27Buy('Continuous improvement programme',fmt(cost),'3 months','1–8% productivity gain','startCI()',!ci||off(cost),'ci','At least 24 months between projects; maximum three per warehouse. Used: '+dot19CICount(s)+'.');
+ }
  if(group==='flow'){
-  const lane=newAutomationSection(s), ci=dot19CIAvailable(s,state.month), cost=ciCost(s);
+  const lane=newAutomationSection(s);
   return d27Buy('Automation',fmt(C.auto),'3 months',lane===undefined?'No eligible section':'+30% storage in section '+(lane+1),'automate()',lane===undefined||off(C.auto),'automation','One staffed automation lane can handle up to 15 pallet receipts or despatches per hour. Staffing and docks still limit site capacity.','',null,'d21-upgrade-automation')+
-  d27Buy('Continuous improvement programme',fmt(cost),'3 months','1–8% productivity gain','startCI()',!ci||off(cost),'ci','At least 24 months between projects; maximum three per warehouse. Used: '+dot19CICount(s)+'.')+
   (s.automationAssets.length?d27Panel('<h3>Replace automation</h3>'+s.automationAssets.map(a=>'<div class="d27-project"><b>Section '+(a.section+1)+'</b><span>Ends '+esc(monthName(a.expires))+'</span>'+d27Button('Replace','replaceAutomation('+a.section+')',state.finished,'quiet')+'</div>').join('')):'');
  }
  return [DOT20Fire.WATER,DOT20Fire.ROOF,DOT20Fire.RACK].map((type,i)=>{
@@ -294,6 +298,19 @@ function d27Bank(){
   line('Loan balance',fmt(c.debt))+d27Button('Repay up to £25,000','repay()',dead||c.debt<=0||c.cash<=0,'wide'),'','d27-buy')+
  (c.loans||[]).filter(l=>l.purpose==='new-site').map(l=>d27Panel('<div class="d27-with-info"><h3>'+esc(regionOf(l.region).name)+' site mortgage</h3></div>'+
   d27Numbers([['Balance',fmt(l.balance)],['Payment / month',fmt(Math.min(l.payment,l.balance+loanRound(l.balance*l.rate)))],['Months left',num(l.months)]]),'','d27-buy')).join('');
+}
+let d46ExpansionRegion=null;
+function d46ChooseExpansionRegion(value){
+ if(!regions.some(r=>r.id===value&&!owned(state.player,value).length))return;
+ d46ExpansionRegion=value;if(!selectedSite()){selected=value;selectedSiteId=null;}render();document.getElementById('d46-growth-region')?.focus({preventScroll:true});
+}
+function d46ExpansionView(site,current){
+ const unopened=regions.filter(r=>!owned(state.player,r.id).length);
+ const chosen=unopened.find(r=>r.id===(!site?current:d46ExpansionRegion))||unopened[0];
+ const extension=site?'<h3>Extend this warehouse</h3>'+d27Expansion(site):'';
+ const newSite=chosen?'<h3>Open a warehouse in another region</h3>'+d27Panel('<label for="d46-growth-region">Region</label><select id="d46-growth-region" onchange="d46ChooseExpansionRegion(this.value)">'+
+  unopened.map(r=>'<option value="'+r.id+'" '+(r===chosen?'selected':'')+'>'+esc(r.name)+(d40Pending(r.id)?' (under construction)':'')+'</option>').join('')+'</select>')+d40Invest(chosen.id):'';
+ return '<section id="d46-expansion" aria-label="Warehouse expansion">'+extension+newSite+'</section>';
 }
 function d27Expansion(s){
  const c=state.player, q=d26FreePlay()?d26MortgageOffer(s):null, busy=s.projects.some(p=>p.type==='Expansion');
@@ -380,57 +397,69 @@ function d38EconomyInfo(source){
 }
 function d27Bids(){
  if(D34.tab==='national'&&d34Unlocked())return d34Board();
- const c=state.player,help=d27Info('bids-help','How Bids works','<p>Storage is priced per pallet per month. One pallet received or despatched counts as one move. The storage filter checks storage only, not staff or docks. Storage must be ready when the bid is awarded. Room left assumes you win just that bid and uses the saved staffing and equipment plan. Estimates are at forecast volumes, not guarantees.</p><p>Price and reputation affect normal awards; trial contracts are ranked by price. One-month jobs use higher default rates and do not renew.</p>');
+ const c=state.player,help=d27Info('bids-help','How Bids works','<p>Storage is priced per pallet per month. One pallet received or despatched counts as one move. The storage filter checks storage only, not staff or docks. Storage must be ready when the bid is awarded. Room left assumes you win just that bid and uses the saved staffing and equipment plan. Estimates are at forecast volumes, not guarantees.</p><p>Price and reputation affect normal awards; trial contracts are ranked by price. Set both prices for each tender. Check your costs in Finances before bidding. One-month jobs do not renew.</p>');
  const guide=d22Guide();
  const guideCard=guide?d27Panel('<div class="d27-with-info"><b>The First Contract</b>'+d27Info('first-contract','The First Contract',guide.replaceAll('onclick="','onclick="d27Close(false);'))+'</div>','','d27-guide-card'):'';
  d35Sync();const filtered=d35Regional();
  D35.page=clamp(D35.page,0,Math.max(0,Math.ceil(filtered.length/3)-1));
  const tiles=filtered.slice(D35.page*3,(D35.page+1)*3).map(t=>{
-  const i=state.tenders.indexOf(t), b=state.bids[t.id], fit=availableSite(c,t), forecast=t.spaces*(b?.storage??tenderDefault(t,'storage'))+t.moves*(b?.handling??tenderDefault(t,'handling'));
+  const i=state.tenders.indexOf(t), b=state.bids[t.id], fit=availableSite(c,t), forecast=b?t.spaces*b.storage+t.moves*b.handling:null;
   const tone=b?'safe':fit?'safe':'close';
   const status=b?'Bid sent':fit?'Storage fits':owned(c,t.region).length?'Short on space':'No depot';
   return d27Panel('<div class="d27-tender-title"><div><h3>'+esc(d26TenderName(t))+'</h3><span>'+esc(regionOf(t.region).name)+' · '+esc(monthName(t.start))+' · '+num(t.term)+' '+(t.term===1?'month':'months')+'</span></div>'+
    '<span class="d27-chip '+tone+'">'+status+'</span></div>'+(t.spot?'<span class="d27-spot spot-badge">One-month storage job</span>':'')+
-   d45BidSpace(t)+d27Numbers([['Est. revenue / month',fmt(forecast)]])+
+   d45BidSpace(t)+(forecast===null?'':d27Numbers([['Est. revenue / month',fmt(forecast)]]))+
    '<div class="d27-decision-actions">'+d35Pin(t,i)+d27Info('fit'+i,'Storage fit for '+d26TenderName(t),d22FitHtml(t))+
    d27Button(b?'Review bid':fit?'Place bid':'View tender','d27Tender('+i+',this)',false,fit&&!b?'':'quiet')+'</div>','d27-tender-'+i,'d27-tender');
  }).join('');
  return '<div class="d27-commercial">'+d27DeskTitle('UK customer tenders',help)+d38EconomyBadge()+d34Nav()+guideCard+
  '<nav class="d27-choice" aria-label="Filter tenders">'+[['all','All'],['fit','Storage fits'],['spot','Spot hire'],['mine','My bids']].map(([k,l])=>d27Choice(l,"d27BidView(\'"+k+"\')",D27.bidView===k,'d27-bid-'+k)).join('')+'</nav>'+
- '<div class="d27-decision-actions d27-bids-tools">'+d27Button('Compare ('+num(D35.shortlist.size)+')','d35Compare(this)',!D35.shortlist.size,'quiet')+d27Button('Default prices','d27BidDefaults(this)',false,'quiet')+
- d27Button('Bid on all that fit','d27BidAll(this)',state.finished,'quiet')+'</div>'+
+ '<div class="d27-decision-actions d27-bids-tools">'+d27Button('Compare ('+num(D35.shortlist.size)+')','d35Compare(this)',!D35.shortlist.size,'quiet')+'</div>'+
  d35Pager(filtered.length)+(tiles||d27Panel('<p>'+(D27.bidView==='mine'?'You have not placed any bids this month.':'No tenders match this filter.')+'</p>','','d27-empty'))+'</div>';
 }
-function d27BidDefaults(source){
- d27Modal('Default bid prices','<div class="d27-quote-fields"><label>Storage (£ / pallet / month)<input type="number" min="0" step=".1" value="'+standardRate('storage')+'" onchange="setRate(\'storage\',this.value)"></label>'+
- '<label>Pallet move (£ / move)<input type="number" min="0" step=".1" value="'+standardRate('handling')+'" onchange="setRate(\'handling\',this.value)"></label></div>',source);
+const D27_MAX_BID_RATE=1000;
+function d27RateValue(id){
+ const raw=document.getElementById(id)?.value.trim();
+ if(!raw)return NaN;
+ const n=Number(raw);
+ return Number.isFinite(n)&&n>=0&&n<=D27_MAX_BID_RATE?Math.round(n*100)/100:NaN;
 }
-function d27BidAll(source){
- d27Modal('Bid on all that fit?','<p>Submit default prices for every regional tender that fits your current storage. These bids do not reserve capacity.</p>'+
- d27Button('Submit default bids','d27Close(false);bidAll()',state.finished,'wide'),source);
+function d27RatePairOK(p){
+ return [p.storage,p.handling].every(n=>Number.isFinite(n)&&n>=0&&n<=D27_MAX_BID_RATE);
+}
+function d27RegionalRates(id){
+ return {storage:d27RateValue('s-'+id),handling:d27RateValue('h-'+id)};
 }
 function d27Tender(i,source){
  const t=state.tenders[i];if(!t)return;if(t.national){d34View(i,source);return;}
  const id=esc(t.id), c=state.player,fit=availableSite(c,t),b=state.bids[t.id];
  const detail=d27Numbers([['Starts',esc(monthName(t.start))],['Term',num(t.term)+' '+(t.term===1?'month':'months')]]);
- const markup=b?d27Numbers([['Your storage price','£'+b.storage],['Your move price','£'+b.handling]])+
+ const markup=b?d27Numbers([['Your storage price','£'+b.storage],['Your move price','£'+b.handling],['Est. revenue / month',fmt(t.spaces*b.storage+t.moves*b.handling)]])+
   d27Button('Withdraw bid','d27FinishBid('+i+',true)',state.finished,'quiet wide'):
-  fit?'<div class="d27-quote-fields"><label>Storage (£ / pallet / month)<input type="number" id="s-'+id+'" inputmode="decimal" min="0" step="any" placeholder="'+tenderDefault(t,'storage')+'" oninput="d27Quote(this)"></label>'+
-  '<label>Pallet move (£ / move)<input type="number" id="h-'+id+'" inputmode="decimal" min="0" step="any" placeholder="'+tenderDefault(t,'handling')+'" oninput="d27Quote(this)"></label></div>'+
-  '<p class="d27-estimate" id="q-'+id+'">Est. '+fmt(t.spaces*tenderDefault(t,'storage')+t.moves*tenderDefault(t,'handling'))+' / month</p>'+
-  d27Button('Submit bid','d27FinishBid('+i+',false)',state.finished,'wide'):
+  fit?'<div class="d27-quote-fields"><label>Storage (£ / pallet / month)<input type="number" id="s-'+id+'" inputmode="decimal" min="0" max="'+D27_MAX_BID_RATE+'" step="any" required oninput="d27Quote(this)"></label>'+
+  '<label>Pallet move (£ / move)<input type="number" id="h-'+id+'" inputmode="decimal" min="0" max="'+D27_MAX_BID_RATE+'" step="any" required oninput="d27Quote(this)"></label></div>'+
+  '<p class="d27-estimate" id="q-'+id+'" role="status">Enter both rates to see your estimate.</p>'+
+  d27Button('Submit bid','d27FinishBid('+i+',false)',true,'wide').replace('<button ','<button id="d27-submit-'+id+'" '):
   '<p class="d27-warning">'+esc(d22Fit(t).label)+'</p>';
  d27Modal(d26TenderName(t),'<div class="d27-tender-popup">'+detail+d45BidSpace(t)+markup+'</div>',source);
 }
 function d27Quote(input){
  const id=input.id.slice(2),t=state.tenders.find(t=>t.id===id);if(!t)return;
- const get=(k,name)=>{const val=document.getElementById(k+'-'+id).value.trim();return val===''?tenderDefault(t,name):Number(val);};
- const space=get('s','storage'),moves=get('h','handling');
- document.getElementById('q-'+id).textContent=[space,moves].every(n=>Number.isFinite(n)&&n>=0)?'Est. '+fmt(t.spaces*space+t.moves*moves)+' / month':'Enter a valid, non-negative price.';
+ const prices=d27RegionalRates(id),valid=d27RatePairOK(prices);
+ const estimate=document.getElementById('q-'+id),submit=document.getElementById('d27-submit-'+id);
+ if(estimate)estimate.textContent=valid?'Est. '+fmt(t.spaces*prices.storage+t.moves*prices.handling)+' / month':d27RateHint('s-'+id,'h-'+id);
+ if(submit)submit.disabled=state.finished||!valid;
+}
+function d27RateHint(...ids){
+ const hasBad=ids.some(id=>{
+  const input=document.getElementById(id);
+  return input?.validity?.badInput||input?.value.trim()&&!Number.isFinite(d27RateValue(id));
+ });
+ return hasBad?'Enter rates from £0 to £'+D27_MAX_BID_RATE.toLocaleString('en-GB')+'.':'Enter both rates to see your estimate.';
 }
 function d27FinishBid(i,withdraw){
  const t=state.tenders[i];if(!t||state.finished)return;
- if(withdraw)removeBid(t.id);else placeBid(t.id);
+ if(withdraw)removeBid(t.id);else if(d27RatePairOK(d27RegionalRates(t.id)))placeBid(t.id);
  if(!!state.bids[t.id]===withdraw)return;
  d27Close(false);document.querySelector('#d27-tender-'+i+' .d27-decision-actions .d27-button:last-child')?.focus({preventScroll:true});
 }

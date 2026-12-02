@@ -1,4 +1,5 @@
 import {hallRoute, HallOfFame} from './hall-of-fame.mjs';
+import {standingsRoute,syncLiveDuel} from './live-standings.mjs';
 export {HallOfFame};
 import careerWorker,{CareerRoom} from '../../tycoon-career/src/worker.mjs';
 export {CareerRoom};
@@ -42,14 +43,33 @@ async function careerHallScore(env,id,req){
  const r=await env.CAREERS.get(env.CAREERS.idFromName(id)).fetch('https://room.internal/hall-score',{headers:{'X-Seat-Digest':auth}});
  return r.ok?await r.json():null;
 }
+async function careerLiveSnapshot(env,id,request){
+ if(!idPattern.test(id||''))return null;
+ const auth=await hash(request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{48})$/)?.[1]);
+ if(!auth)return null;
+ const r=await env.CAREERS.get(env.CAREERS.idFromName(id)).fetch('https://room.internal/live-score',{headers:{'X-Seat-Digest':auth}});
+ return r.ok?await r.json():null;
+}
 export default {
- async fetch(request,env){
+ async fetch(request,env,ctx){
   try{
    const u=new URL(request.url), path=u.pathname;
+   if(path==='/api/live-standings')return await standingsRoute(request,env,(id,req)=>careerLiveSnapshot(env,id,req));
    if(path==='/api/hall-of-fame')return await hallRoute(request,env,(id,request,format)=>format==='career'?careerHallScore(env,id,request):duelHallScore(env,id,request));
    if(path==='/api/career'||path.startsWith('/api/career/')){
     u.pathname=path.replace(/^\/api\/career/,'/api');
-    return careerWorker.fetch(new Request(u,request),{...env,MATCHES:env.CAREERS});
+    const id=request.method==='POST'?path.match(/^\/api\/career\/rooms\/([a-f0-9]{48})\/lock$/)?.[1]:null;
+    const response=await careerWorker.fetch(new Request(u,request),{...env,MATCHES:env.CAREERS});
+    if(id&&response.ok){
+     const update=(async()=>{
+      const result=await response.clone().json();
+      if(result.ready||result.month<=1)return; // Other seat has not closed the month.
+      const snapshot=await careerLiveSnapshot(env,id,request);
+      if(snapshot?.all?.length)await syncLiveDuel(env,id,snapshot.all);
+     })().catch(()=>{}); // Never fail a committed game turn because the public board is unavailable.
+     if(ctx?.waitUntil)ctx.waitUntil(update);else await update;
+    }
+    return response;
    }
    if(path==='/career')return Response.redirect(new URL('/career/',u),302);
    if(path.startsWith('/career/')){

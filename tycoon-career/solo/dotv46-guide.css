@@ -1,0 +1,28 @@
+/* Quiet recurring controls; the clear gold outline is reserved for the guided steps. */
+#d46-game-tools{display:flex;max-width:1180px;justify-content:flex-end;gap:.35rem;padding:.15rem max(10px,env(safe-area-inset-right));margin:0 auto .2rem}
+#d46-game-tools button,#d46-guide button{font:inherit;border:1px solid var(--night-line,#526965);border-radius:8px;padding:.28rem .6rem;min-height:40px;color:var(--night-type,#eff9f4);background:var(--night-secondary,#1f3c40)}
+#d46-game-tools button{min-height:38px}
+#d46-game-tools #d46-guide-start{color:var(--night-teal,#90ebda)}
+#d46-game-tools #d46-reset{color:var(--night-muted,#c3d5d5)}
+#d46-guide[hidden],#d46-guide[data-d46-paused]{display:none!important}
+#d46-guide{
+ position:fixed;z-index:8;top:calc(64px + env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));left:auto;width:min(calc(100% - 16px),27rem);max-height:calc(100dvh - 140px);overflow:auto;
+ padding:.55rem .75rem;border:2px solid #f5c965;border-radius:12px;background:#09282d;color:#eff9f4;
+ box-shadow:0 6px 24px #0009;
+}
+#d46-guide h2{font-size:1.15rem;line-height:1.2;margin:.16rem 0 .32rem;color:#fff;text-align:left}
+#d46-guide p{line-height:1.35;margin:.18rem 0 .45rem;font-size:.94rem;color:#f1f8f4}
+#d46-guide .d46-guide-top,#d46-guide .d46-guide-actions{display:flex;gap:.55rem;align-items:center;justify-content:space-between}
+#d46-guide .d46-guide-top span{color:#ffe08a;font-weight:700}
+#d46-guide #d46-guide-skip{min-height:32px;padding:.15rem .5rem}
+#d46-guide #d46-guide-next{background:#ffdb7f;border-color:#ffdb7f;color:#102328;font-weight:700}
+#d46-guide :is(button:focus-visible,h2:focus-visible),#d46-game-tools button:focus-visible{outline:2px solid #ffdb7f;outline-offset:2px}
+#d46-guide button:disabled{opacity:.45}
+body[data-d46-guide] .d46-guide-focus{outline:3px solid #ffdb7f;outline-offset:-2px;border-radius:8px;scroll-margin-top:250px}
+@media (max-width:420px){
+ #d46-guide{right:8px;left:8px;width:auto;padding:.35rem .56rem}
+ #d46-guide h2{font-size:1.08rem}
+ #d46-guide p{font-size:.92rem}
+ #d46-guide button{min-height:38px}
+}
+@media(max-height:450px){#d46-guide{max-height:calc(100dvh - 125px)}}

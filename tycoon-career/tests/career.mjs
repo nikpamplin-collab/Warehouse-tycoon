@@ -161,3 +161,17 @@ test('all three solo scenarios are available with separate results and no ranked
   assert.equal(e.display(x,0).ui.careerResult,null);
  }
 });
+
+test('live standings snapshot is settled pence, never open-turn spending or rival debt',()=>{
+ const r=roomCreate({host:'host',invite:'invite',seed:53,now:0});roomJoin(r,'invite','guest');
+ assert.equal(r.game.liveSnapshots,undefined);
+ roomLock(r,0,1);assert.equal(r.game.liveSnapshots,undefined);
+ roomLock(r,1,1);
+ const snap=structuredClone(r.game.liveSnapshots);
+ assert.equal(snap.length,2);assert.equal(snap[0].month,1);assert.equal(snap[0].cash,Math.round(r.game.companies[0].cash*100));
+ roomAction(r,0,{month:2,revision:r.rev[0],action:{type:'starter'}});
+ assert.notEqual(Math.round(r.game.companies[0].cash*100),snap[0].cash);
+ assert.deepEqual(r.game.liveSnapshots,snap);
+ assert.equal('liveSnapshots' in roomRead(r,1),false);
+ assert.equal('debt' in roomRead(r,1).comparison.companies[0],false);
+});

@@ -1,3 +1,4 @@
+import {liveStore} from './live-standings.mjs';
 const PATH='/api/hall-of-fame';
 const SOLO_ORIGIN='https://nikpamplin-collab.github.io';
 const UUID=/^[\da-f]{8}-[\da-f]{4}-[45][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
@@ -76,6 +77,7 @@ export class HallOfFame {
  }
  async fetch(req){
   const u=new URL(req.url), post=req.method==='POST';
+  if(u.pathname==='/live')return liveStore(req,this.sql);
   let id=u.searchParams.get('entry');
   if(post){
    const entry=await req.json(); id=entry.id;

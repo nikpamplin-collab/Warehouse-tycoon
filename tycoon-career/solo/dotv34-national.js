@@ -129,7 +129,7 @@ function d34View(i,source){
   (j<t.regions.length-1&&!b&&hasAll?'<input id="d34-split-'+j+'" type="number" inputmode="numeric" min="'+t.minimum+'" max="'+(t.spaces-t.minimum*(t.regions.length-1))+'" step="1" aria-label="'+esc(regionOf(r).name)+' pallet spaces" value="'+values[j]+'" oninput="d34Refresh('+i+')">':'<span id="d34-assigned-'+j+'">'+num(values[j])+'</span>')+
   '</td><td id="d34-free-'+j+'"></td><td id="d34-moves-'+j+'"></td></tr>').join('');
  const rates=b?d27Numbers([['Storage rate','£'+b.storage],['Move rate','£'+b.handling]])+d27Button('Withdraw bid','d34Submit('+i+',true)',state.finished,'wide quiet'):
-  hasAll?'<div class="d27-quote-fields"><label>Storage (£ / pallet / month)<input id="d34-storage" type="number" min="0" step=".01" inputmode="decimal" oninput="d34Refresh('+i+')" value="'+tenderDefault(t,'storage')+'"></label><label>Moves (£ / move)<input id="d34-handling" type="number" min="0" step=".01" inputmode="decimal" oninput="d34Refresh('+i+')" value="'+tenderDefault(t,'handling')+'"></label></div><p class="d27-estimate" id="d34-quote"></p><button type="button" class="d27-button wide" id="d34-submit" onclick="d34Submit('+i+',false)">Submit one bid</button>':'';
+  hasAll?'<div class="d27-quote-fields"><label>Storage (£ / pallet / month)<input id="d34-storage" type="number" min="0" max="'+D27_MAX_BID_RATE+'" step="any" inputmode="decimal" required oninput="d34Refresh('+i+')"></label><label>Moves (£ / move)<input id="d34-handling" type="number" min="0" max="'+D27_MAX_BID_RATE+'" step="any" inputmode="decimal" required oninput="d34Refresh('+i+')"></label></div><p class="d27-estimate" id="d34-quote" role="status"></p><button type="button" class="d27-button wide" id="d34-submit" disabled onclick="d34Submit('+i+',false)">Submit one bid</button>':'';
  d27Modal(t.name,'<div class="d34-popup"><p>'+num(t.spaces)+' spaces · '+num(t.moves)+' monthly moves · '+num(t.minimum)+' spaces minimum per region</p><p>Starts '+esc(monthName(t.start))+' · '+num(t.term)+' months</p>'+
  '<table class="d27-table d34-split"><thead><tr><th>Region</th><th>Split spaces</th><th>Spare spaces</th><th>Moves needed / spare</th></tr></thead><tbody>'+inputs+'</tbody></table><p id="d34-fit" role="status"></p>'+rates+'</div>',source);
  d34Refresh(i);
@@ -141,13 +141,12 @@ function d34Read(t){
  return [...first,t.spaces-first.reduce((a,b)=>a+b,0)];
 }
 function d34Rates(){
- const a=document.getElementById('d34-storage')?.value,b=document.getElementById('d34-handling')?.value;
- return {storage:a?.trim()?Number(a):NaN,handling:b?.trim()?Number(b):NaN};
+ return {storage:d27RateValue('d34-storage'),handling:d27RateValue('d34-handling')};
 }
 function d34Refresh(i){
  const t=state.tenders[i];if(!t?.national||!d34Unlocked())return;
  const shares=d34Read(t), fit=d34Check(state.player,t,shares), {storage,handling}=d34Rates();
- const rateOK=[storage,handling].every(n=>Number.isFinite(n)&&n>=0);
+ const rateOK=d27RatePairOK({storage,handling});
  const last=document.getElementById('d34-assigned-'+(shares.length-1));
  if(last)last.textContent=Number.isFinite(shares.at(-1))?num(shares.at(-1)):'—';
  for(let j=0;j<t.regions.length;j++){
@@ -159,7 +158,7 @@ function d34Refresh(i){
  }
  const status=document.getElementById('d34-fit'), quote=document.getElementById('d34-quote'), submit=document.getElementById('d34-submit');
  if(status)status.textContent=!fit.legs?'Keep at least '+num(t.minimum)+' spaces in each region.':fit.ok?'Split fits both storage and handling.':fit.legs.some(l=>!l.s)?'You need a depot in every listed region.':'One or more depots are short of space or moves.';
- if(quote)quote.textContent=rateOK?'Est. '+fmt(storage*t.spaces+handling*t.moves)+' / month':'Enter two valid rates.';
+ if(quote)quote.textContent=rateOK?'Est. '+fmt(storage*t.spaces+handling*t.moves)+' / month':d27RateHint('d34-storage','d34-handling');
  if(submit)submit.disabled=state.finished||!fit.ok||!rateOK;
 }
 function d34Submit(i,withdraw){
@@ -167,7 +166,7 @@ function d34Submit(i,withdraw){
  if(withdraw){delete state.bids[t.id];}
  else{
   const shares=d34Read(t), prices=d34Rates();
-  if(!d34Check(state.player,t,shares).ok||!Object.values(prices).every(n=>Number.isFinite(n)&&n>=0))return;
+  if(!d34Check(state.player,t,shares).ok||!d27RatePairOK(prices))return;
   state.bids[t.id]={...prices,shares};
  }
  save();d27Close(false);render();document.querySelector('#d27-tender-'+i+' .d27-button')?.focus({preventScroll:true});

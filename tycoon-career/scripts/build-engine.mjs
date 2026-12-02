@@ -3,7 +3,7 @@ import {join,resolve} from 'node:path';
 const game=resolve(process.env.WT_BUILD_DIR||new URL('../solo/',import.meta.url).pathname);
 const html=readFileSync(join(game,'index.html'),'utf8');
 const code=[...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)].map(([,file,inline])=>{
- if(file)return readFileSync(join(game,file.split('?')[0]),'utf8');
+ if(file)return /^dotv46-(guide|standings)\.js(?:\?|$)/.test(file)?'':readFileSync(join(game,file.split('?')[0]),'utf8');
  const end=inline.indexOf('try{const previous=localStorage.getItem(key);');
  if(end>=0)return inline.slice(0,end);
  return inline;

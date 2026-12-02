@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+const base=process.env.TEST_URL||'http://127.0.0.1:8794';
+const req=(path,data,token)=>fetch(base+path,{headers:{...(data?{'Origin':base,'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},...(data?{method:'POST',body:JSON.stringify(data)}:{})});
+const live='/api/live-standings', mode='duel-career';
+let response=await req('/api/career/rooms',{mode:'sandbox',guide:false});
+assert.equal(response.status,201);
+const {id,seatToken,invite}=await response.json(), room='/api/career/rooms/'+id, guest='b'.repeat(48);
+assert.equal((await req(room+'/join',{invite,seatToken:guest})).status,200);
+const board=async()=>{const r=await req(live+'?mode='+mode);assert.equal(r.status,200);return (await r.json()).rows;};
+const tag='QATurn'+Date.now();
+const other=tag+'Guest';
+const enter=(token,nickname)=>req(live,{action:'join',mode,room:id,nickname,cash:99999999},token);
+assert.equal((await enter('a'.repeat(48),tag+'Invalid')).status,403);
+assert.equal((await enter(seatToken,tag)).status,200);
+assert.equal((await enter(guest,other)).status,200);
+assert.equal((await board()).filter(row=>row.name.startsWith(tag)).length,0);
+assert.equal((await (await req(room+'/lock',{month:1},seatToken)).json()).month,1);
+assert.equal((await board()).filter(row=>row.name.startsWith(tag)).length,0);
+const end=await (await req(room+'/lock',{month:1},guest)).json();
+assert.equal(end.month,2);
+let rows=[];
+for(let i=0;i<25;i++){
+ rows=(await board()).filter(row=>row.name.startsWith(tag));
+ if(rows.length===2)break;
+ await new Promise(r=>setTimeout(r,200));
+}
+assert.equal(rows.length,2);
+assert.ok(rows.every(x=>x.year===1&&x.monthInYear===1&&x.score!==99999999));
+assert.ok(rows.every(x=>!JSON.stringify(x).includes(id)&&!Object.hasOwn(x,'debt')));
+assert.equal((await req(live,{action:'leave',mode,room:id},seatToken)).status,200);
+assert.equal((await board()).some(x=>x.name===tag),false);
+assert.equal((await req(live,{action:'leave',mode,room:id},guest)).status,200);
+console.log('Local Cloudflare: two private opt-ins, no pre-close scores, both settled seats ranked, forged cash ignored and opt-out');

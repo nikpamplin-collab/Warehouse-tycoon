@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "node scripts/build-engine.mjs && node scripts/build-career.mjs",
-    "test": "node --test tests/beta.mjs tests/hall-of-fame.mjs ../tycoon-career/tests/career.mjs",
+    "test": "node --test tests/beta.mjs tests/hall-of-fame.mjs tests/live-standings.mjs ../tycoon-career/tests/career.mjs",
     "dev": "npm run build && wrangler dev",
     "deploy": "wrangler deploy"
   },

@@ -67,7 +67,7 @@ function apply(act){
   c.name=name;return;
  }
  if(act.type==='skip-guide'){if(state.firstContract)state.firstContract.mode='sandbox';return;}
- if(act.type==='bid-all'){bidAll();return;}
+ if(act.type==='bid-all'||act.type==='default')invalid('Set both prices for each tender.');
  if(act.type==='share'){
   const f=state.rivals.find(r=>r.name===act.name&&r.ai&&!r.bankrupt);
   need(f,'Investment not available.');
@@ -89,10 +89,6 @@ function apply(act){
   if(t.national){need(d34Unlocked()&&d34Check(c,t,act.shares).ok,'This national split does not fit.');b.shares=act.shares.slice();}
   else need(availableSite(c,t),'Not enough installed racking.');
   state.bids[t.id]=b;return;
- }
- if(act.type==='default'){
-  need(['storage','handling'].includes(act.key)&&quotePrice(act.value),'Enter a valid default price.');
-  state.settings[act.key]=Math.round(act.value*100)/100;return;
  }
  if(act.type==='starter'){
   need(d26StarterAvailable(c)>0,'Starter loan unavailable.');d26BorrowStarter();return;
@@ -260,6 +256,12 @@ function advance(root){
  for(const c of [...actors,...state.rivals])if(c.history.length>120)c.history=c.history.slice(-120);
  state.log=[];state.player=null;state.peoplePool=null;
  next.month=state.month;next.rng=rng;next.world=state;next.companies=actors;
+ next.liveSnapshots=actors.flatMap((company,seat)=>{
+  if(next.meta[seat].challenge)return [];
+  const prior=root.liveSnapshots?.find(x=>x.seat===seat);
+  if(prior?.finished)return [prior];
+  return [{seat,month:m,cash:Math.round(company.cash*100),debt:Math.round(d43Debt(company).balance*100),finished:company.bankrupt||m>=D45Hall.months}];
+ });
  next.awards=awards;next.publicScores=careerScore(actors,awards,m);next.personal=personal.map(rows=>[...marketNotes,...rows].slice(0,50));return next;
 }
 function display(root,seat){

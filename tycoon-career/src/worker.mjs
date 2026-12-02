@@ -93,6 +93,13 @@ export class CareerRoom {
      const seat=roomSeat(old,auth);retain();if(alarm)this.put('room',old);
      return roomRead(old,seat);
     }
+    if(path==='/live-score'){
+     const seat=roomSeat(old,auth);
+     if(!old.guest||old.game.meta[seat]?.challenge)throw new Problem(409,'Join a Free Play Duel first.');
+     const all=old.game.liveSnapshots??[];
+     const mine=all.find(row=>row.seat===seat)??{seat,month:0,cash:0,debt:0,finished:old.game.month>360||old.game.companies[seat].bankrupt};
+     return {...mine,all};
+    }
     if(path==='/hall-score'){
      const seat=roomSeat(old,auth),r=old.game.meta[seat]?.careerResult;
      if(!r?.id)throw new Problem(409,'Finish year 30 first.');

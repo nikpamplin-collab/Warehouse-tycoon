@@ -7,6 +7,7 @@ const validSeat=(s)=>/^[a-f0-9]{48}$/.test(s??'');
 const storageRead=(k)=>{try{return localStorage.getItem(k);}catch{return null;}};
 const storageSet=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
 let matches=null, inFlight=false, careerSeat=null;
+d46StandingsDuel=()=>careerSeat&&matches?{room:careerSeat.id,token:careerSeat.seatToken}:null;
 try{careerSeat=JSON.parse(storageRead(CAREER_SEAT));}catch{}
 if(!validSeat(careerSeat?.id)||!validSeat(careerSeat?.seatToken))careerSeat=null;
 function remember(value){careerSeat=value;storageSet(CAREER_SEAT,JSON.stringify(value));}
@@ -144,15 +145,15 @@ buyAssets=index=>careerAction({type:'buy-assets',index});
 function careerBid(type,id,shares){
  const t=state.tenders.find(x=>x.id===id);if(!t)return;
  if(type==='withdraw')return careerAction({type,id});
- const price=(prefix,k)=>{const n=document.getElementById(prefix+'-'+id)?.value?.trim();return n?Number(n):tenderDefault(t,k);};
- const rates=shares?d34Rates():{storage:price('s','storage'),handling:price('h','handling')};
+ const rates=shares?d34Rates():d27RegionalRates(id);
+ if(!d27RatePairOK(rates))return;
  return careerAction({type,id,...rates,...(shares?{shares}:{})});
 }
 d27FinishBid=(i,withdraw)=>careerBid(withdraw?'withdraw':'bid',state.tenders[i]?.id);
 placeBid=id=>careerBid('bid',id);removeBid=id=>careerBid('withdraw',id);
 d34Submit=(i,withdraw)=>{const t=state.tenders[i];if(t)return careerBid(withdraw?'withdraw':'bid',t.id,withdraw?undefined:d34Read(t));};
-bidAll=()=>careerAction({type:'bid-all'});
-setRate=(k,v)=>careerAction({type:'default',key:k,value:Number(v)});
+bidAll=()=>false;
+setRate=()=>false;
 async function makeCareer(){
  try{const entry=await careerFetch('/rooms',{mode:car('mode').value,guide:car('guide').checked},null);matches=null;remember(entry);d27Close(false);await forecastCareer();}
  catch(e){careerAlert(e.message);}
