@@ -1,4 +1,4 @@
-import {Problem,roomCreate,roomJoin,roomLock,roomRead,roomSeat,roomAction} from './room.mjs';
+import {TTL,Problem,roomCreate,roomJoin,roomLock,roomRead,roomSeat,roomAction} from './room.mjs';
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('');
 const idPattern=/^[a-f0-9]{48}$/;
 async function hash(str){
@@ -25,12 +25,15 @@ export default {
    if(request.method==='POST'&&request.headers.get('Origin')!==u.origin)throw new Problem(403,'Open the game directly to make changes.');
    if(path==='/api/version'&&request.method==='GET')return json({service:'warehouse-tycoon-career',prototype:1});
    if(path==='/api/rooms'&&request.method==='POST'){
+    const options=await body(request);
+    if(options.mode!==undefined&&!['sandbox','cash','peak','region'].includes(options.mode))throw new Problem(400,'Choose a game mode.');
+    if(options.guide!==undefined&&typeof options.guide!=='boolean')throw new Problem(400,'Invalid guide option.');
     const gate=env.MATCHES.get(env.MATCHES.idFromName('__create_quota'));
     const limited=await gate.fetch('https://room.internal/quota',{method:'POST'});
     if(!limited.ok)return limited;
     const id=token(), host=token(), invite=token(), seed=crypto.getRandomValues(new Uint32Array(1))[0];
     const room=env.MATCHES.get(env.MATCHES.idFromName(id));
-    const response=await room.fetch('https://room.internal/create',{method:'POST',body:JSON.stringify({host:await hash(host),invite:await hash(invite),seed})});
+    const response=await room.fetch('https://room.internal/create',{method:'POST',body:JSON.stringify({host:await hash(host),invite:await hash(invite),seed,options})});
     if(!response.ok)return response;
     return json({id,seatToken:host,invite},201);
    }
@@ -83,7 +86,18 @@ export class CareerRoom {
      this.put('room',next);alarm=next.expires;return null;
     }
     if(!old||old.expires<=now)throw new Problem(404,'That room does not exist or has expired.');
-    if(path==='/view')return roomRead(old,roomSeat(old,auth));
+    function retain(){
+     if(old.expires < now+TTL-86400000){old.expires=now+TTL;alarm=old.expires;}
+    }
+    if(path==='/view'){
+     const seat=roomSeat(old,auth);retain();if(alarm)this.put('room',old);
+     return roomRead(old,seat);
+    }
+    if(path==='/hall-score'){
+     const seat=roomSeat(old,auth),r=old.game.meta[seat]?.careerResult;
+     if(!r?.id)throw new Problem(409,'Finish year 30 first.');
+     return {id:r.id,score:r.score};
+    }
     if(path==='/join'){
      const res=roomJoin(old,input.invite,input.guest);this.put('room',old);return res;
     }
@@ -99,5 +113,12 @@ export class CareerRoom {
    return json(result);
   }catch(e){return fail(e);}
  }
- async alarm(){this.sql.exec("DELETE FROM pocket WHERE key = 'room'");}
+ async alarm(){
+  const expiry=this.storage.transactionSync(()=>{
+   const state=this.get('room');
+   if(!state||state.expires<=Date.now()){this.sql.exec("DELETE FROM pocket WHERE key = 'room'");return null;}
+   return state.expires;
+  });
+  if(expiry)await this.storage.setAlarm(expiry);
+ }
 }

@@ -17,7 +17,7 @@
 .d27-buy .d35-buy-foot .d27-effect{min-width:0;margin:0;overflow-wrap:anywhere}
 .d35-capacity{margin:0 0 .5rem}
 @media (max-width:540px) and (orientation:portrait){
- #d21-plan .d35-capacity{position:sticky;top:calc(55px + max(6px,env(safe-area-inset-top)));z-index:3;background:var(--night-floor);padding:.18rem 0 0}
+ #d21-plan .d35-capacity{background:var(--night-floor);padding:.18rem 0 0}
  #d21-plan .d35-capacity h3{font-size:17px;margin:.3rem 0 .2rem}
  #d21-plan .d35-capacity :is(td,th){padding-block:0}
  #d21-plan .d35-capacity .d27-panel{margin-bottom:4px}
@@ -33,8 +33,6 @@
  body[data-d27] :is(input,select,textarea){font-size:max(16px,1em)}
 }
 
-/* On very short phones the sticky capacity shelf can cover the roster controls. */
-@media(max-width:720px) and (max-height:499px){#d21-plan .d35-capacity{position:static}}
 .d45-bid-space{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:.55rem 0;border:1px solid var(--night-line);border-radius:10px;background:var(--night-inset)}
 .d45-bid-space>div{min-width:0;padding:.5rem .55rem;display:grid;justify-items:start;gap:.25rem}
 .d45-bid-space>div+div{border-left:1px solid var(--night-line)}

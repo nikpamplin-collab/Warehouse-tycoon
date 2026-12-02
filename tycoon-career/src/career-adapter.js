@@ -14,35 +14,59 @@ function careerScore(actors,awards=[],month=0){
   service:c.last?.demand?100*(1-c.last.missed/c.last.demand):null,
   awards:awards.filter(a=>a.winner===c.name).length,closed:c.bankrupt}))};
 }
-function startCareer(){
- const a=fresh(),b=firm('Guest Logistics');
+function startCareer(options={}){
+ const a=fresh(),hostCompany=a.player,b=firm('Guest Logistics');
  a.player.name='Host Logistics';b.sites=[site('mid')];
  a.setupDone=true;a.settings={storage:C.storage,handling:C.handling};a.achievements=[];a.milestones=[];
  state=a;state.tenders=careerTenders(a,b);
- return {version:VERSION,month:1,rng,world:clone(a),companies:[clone(a.player),clone(b)],publicScores:careerScore([a.player,b]),meta:[
-  {settings:a.settings,peoplePool:null,bids:{}},{settings:{storage:C.storage,handling:C.handling},peoplePool:null,bids:{}}]};
+ const mode=options.mode??'sandbox', first=mode==='sandbox'&&options.guide===true?'guide':'sandbox';
+ const meta=[a.player,b].map((player,i)=>{
+  state.player=player;
+  state.firstContract={mode:first,result:null};delete state.challenge;
+  if(mode!=='sandbox'){
+   document.getElementById('d25-mode').value=mode;d25Start();
+   for(const s of player.sites)for(const k of s.contracts)k.id+='-'+i;
+  }
+  return {settings:clone(a.settings),peoplePool:null,bids:{},firstContract:state.firstContract,challenge:state.challenge??null};
+ });
+ const host=hostCompany;
+ state.player=host;delete state.firstContract;delete state.challenge;
+ if(first==='guide')giveGuideTenders(state,host,b);
+
+ return {version:VERSION,month:1,rng,world:clone(a),companies:[clone(host),clone(b)],publicScores:careerScore([host,b]),options:{mode,guide:first==='guide'},meta};
 }
 function loadSeat(root,seat){
  need(root.version===VERSION,'Unsupported career version.');
  rng=root.rng>>>0;otherCompany=root.companies[1-seat];
  const meta=root.meta[seat];
  state={...clone(root.world),player:clone(root.companies[seat]),month:root.month,settings:clone(meta.settings),peoplePool:clone(meta.peoplePool),bids:clone(meta.bids),finished:!!root.companies[seat].bankrupt};
+ state.firstContract=clone(meta.firstContract??null);state.challenge=clone(meta.challenge??null);
  window.scrollTo=noWrite;
  save=noWrite;render=noWrite;
  selected='mid';selectedSiteId=state.player.sites[0].id;
 }
 function takeSeat(root,seat){
  root.companies[seat]=state.player;
- root.meta[seat]={settings:state.settings,peoplePool:state.peoplePool??null,bids:state.bids};
+ root.meta[seat]={...root.meta[seat],firstContract:state.firstContract,challenge:state.challenge,settings:state.settings,peoplePool:state.peoplePool??null,bids:state.bids};
 }
 function ownSite(ref){
  const s=state.player.sites.find(x=>x.id===ref);
  need(s,'Choose one of your warehouses.');
  selected=s.region;selectedSiteId=s.id;return s;
 }
+function validCompanyName(value){
+ const name=typeof value==='string'?value.trim():'';
+ need(name.length>=1&&name.length<=45&&!/[\u0000-\u001f\u007f]/.test(name),'Enter a name of up to 45 characters.');
+ return name;
+}
 function apply(act){
  const c=state.player;
  need(!state.finished&&act&&typeof act==='object','This company cannot act.');
+ if(act.type==='rename-business'){
+  const name=validCompanyName(act.name);need(![otherCompany,...state.rivals].some(f=>f?.name.toLowerCase()===name.toLowerCase()),'Choose a different company name.');
+  c.name=name;return;
+ }
+ if(act.type==='skip-guide'){if(state.firstContract)state.firstContract.mode='sandbox';return;}
  if(act.type==='bid-all'){bidAll();return;}
  if(act.type==='share'){
   const f=state.rivals.find(r=>r.name===act.name&&r.ai&&!r.bankrupt);
@@ -79,6 +103,7 @@ function apply(act){
   need(typeof act.mortgage==='boolean'&&d40Order(act.region,act.mortgage),'Cannot order the site under current lending and cash rules.');return;
  }
  const s=ownSite(act.site);
+ if(act.type==='rename-site'){s.name=validCompanyName(act.name);return;}
  if(act.type==='ops'){
   const {roster,trucks}=act;
   need(Array.isArray(roster)&&roster.length===3&&roster.every(x=>whole(x,0,150))&&dot19Total(roster)<=150&&whole(trucks,0,150),'Invalid roster or forklift plan.');
@@ -122,6 +147,14 @@ function command(root,seat,act){
  draft.world.rivals=state.rivals;draft.world.bankruptOffers=state.bankruptOffers;
  draft.rng=rng;return draft;
 }
+function giveGuideTenders(g,a,b){
+ const starter=k=>k.id.startsWith(D22.starter);
+ const player=[a,b].find(c=>!c.bankrupt&&!c.sites.some(s=>s.contracts.some(starter)));
+ if(!player)return;
+ const original=g.player,previous=g.firstContract;
+ try{g.player=player;g.firstContract={mode:'guide'};d22Seed(g);}
+ finally{g.player=original;g.firstContract=previous;}
+}
 function careerTenders(g,other){
  const saved=g.rivals;
  // Both human footprints feed the same regional demand and renewal list.
@@ -156,19 +189,31 @@ function advance(root){
  const next=clone(root);loadSeat(next,0);
  const a=state.player,b=next.companies[1],actors=[a,b];
  need(!actors.every(c=>c.bankrupt),'Both companies have closed.');
- state.events=[];const m=state.month;
+ state.events=[];const m=state.month, rivalBefore=d32Snapshot();
+ const signals=next.meta.map(x=>x.playerSignals).filter(Boolean);
+ if(signals.length)state.playerSignals={months:Math.max(...signals.map(x=>x.months)),bidRatio:signals.reduce((s,x)=>s+x.bidRatio,0)/signals.length,capacityRatio:signals.reduce((s,x)=>s+x.capacityRatio,0)/signals.length};
  const activeRivals=state.rivals.filter(c=>!c.bankrupt);
  for(const c of activeRivals)aiPrepare(c);
  // Alternate lead seat. Humans compete under the same scoring and eligibility rules.
  const lead=m%2?0:1, peer=1-lead;state.player=actors[lead];state.bids=next.meta[lead].bids;
- resolveTenders(actors[peer],next.meta[peer].bids);
+ const bidResults=resolveTenders(actors[peer],next.meta[peer].bids);
+ for(let i=0;i<2;i++){
+  const meta=next.meta[i];state.player=actors[i];state.bids=meta.bids;state.playerSignals=meta.playerSignals;
+  learnPlayer(state);meta.playerSignals=state.playerSignals;
+  state.firstContract=meta.firstContract;d22Record(state,bidResults);
+ }
+ delete state.playerSignals;
  const awards=state.tenders.map(t=>({
   id:t.id,region:t.national?'national':t.region,title:d26TenderName(t),
   winner:[...actors,...activeRivals].find(c=>c.sites.some(s=>s.contracts.some(k=>k.id===t.id||k.nationalGroup===t.id)))?.name??null}));
  const personal=[[],[]];
  for(let i=0;i<2;i++){
   const c=actors[i];state.player=c;state.peoplePool=next.meta[i].peoplePool;state.events=[];
-  if(!c.bankrupt){companyMonth(c,m);personal[i]=progress(c).concat(state.events);}
+  if(!c.bankrupt){
+   companyMonth(c,m);
+   state.challenge=next.meta[i].challenge;state.finished=c.bankrupt;d25AfterMonth();
+   next.meta[i].challenge=state.challenge;personal[i]=progress(c).concat(state.events);
+  }
   next.meta[i].bids={};next.meta[i].peoplePool=state.peoplePool??null;
  }
  state.player=a;state.events=[];
@@ -193,9 +238,24 @@ function advance(root){
  for(let i=0;i<2;i++){
   state.player=actors[i];if(state.player.bankrupt)continue;
   personal[i].push(...d40Advance(),...dot17SettleStaff(state));
+  const meta=next.meta[i];
+  state.log=[];state.achievements=meta.achievements??[];state.milestones=meta.milestones??[];
+  gameplayTick();
+  for(const goal of objectives(state.player))if(goal.done&&!state.milestones.includes(goal.id)){
+   state.milestones.push(goal.id);state.log.push('OBJECTIVE ACHIEVED: '+goal.label+'.');
+  }
+  personal[i].push(...state.log);meta.achievements=state.achievements;meta.milestones=state.milestones;
+  if(m===D45Hall.months&&!meta.careerResult&&!meta.challenge){
+   const cash=Math.round(state.player.cash*100),debt=Math.round(d43Debt(state.player).balance*100);
+   meta.careerResult={month:m,cash,debt,score:cash-debt};
+  }
  }
  state.player=a;repairBankruptRivals();advanceEconomy(state);
+ next.rivalNews=d32Changes(rivalBefore,d32Snapshot());
+ delete state.latestAchievement;delete state.latestCompetitor;
  state.tenders=[...emergency,...careerTenders(state,b)];state.bids={};state.events=[];
+ if(next.options?.guide&&next.meta.some(x=>x.firstContract?.mode==='guide'))giveGuideTenders(state,a,b);
+ delete state.firstContract;delete state.challenge;state.finished=false;
  state.bankruptOffers=state.bankruptOffers.filter(o=>o.expires>=state.month);
  for(const c of [...actors,...state.rivals])if(c.history.length>120)c.history=c.history.slice(-120);
  state.log=[];state.player=null;state.peoplePool=null;
@@ -207,10 +267,10 @@ function display(root,seat){
  const c=state.player,opp=root.companies[1-seat];
  // Do not transmit opponent contracts, cash, staffing, bid book or project plans.
  const ui={month:state.month,player:c,rivals:state.rivals.filter(x=>x.ai),tenders:state.tenders,bids:state.bids,economy:state.economy,settings:state.settings,
-  peoplePool:state.peoplePool,log:root.personal?.[seat]??[],events:[],bankruptOffers:state.bankruptOffers,finished:c.bankrupt,setupDone:true,seed:state.seed,milestones:[],achievements:[]};
+  peoplePool:state.peoplePool,log:root.personal?.[seat]??[],events:[],bankruptOffers:state.bankruptOffers,finished:c.bankrupt,setupDone:true,seed:state.seed,milestones:root.meta[seat].milestones??[],achievements:root.meta[seat].achievements??[],careerResult:root.meta[seat].careerResult??null,firstContract:state.firstContract,challenge:state.challenge};
  return {version:VERSION,ui,month:state.month,player:c,settings:state.settings,bids:state.bids,economy:state.economy.phase,
   publicRival:{name:opp.name,closed:opp.bankrupt},comparison:root.publicScores,
-  tenders:state.tenders,awards:root.awards??[],news:root.personal?.[seat]??[],
+  tenders:state.tenders,awards:root.awards??[],rivalNews:root.rivalNews??[],news:root.personal?.[seat]??[],
   sites:c.sites.map(s=>({id:s.id,region:s.region,name:s.name,racks:s.racks,spaces:siteSpace(s),forecast:d21OpsModel(s,dot19TargetRoster(s,state.month+1),dot19TruckTarget(s,state.month+1)),
    people:['ops','stock','safety'].map(role=>({role,candidates:DOT30People.pool(state,s,role)})),mortgage:d26MortgageOffer(s)})),
   newSites:regions.filter(r=>!owned(c,r.id).length).map(r=>({id:r.id,name:r.name,...d40Quote(r.id)}))};

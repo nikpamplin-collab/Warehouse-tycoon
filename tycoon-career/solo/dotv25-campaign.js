@@ -5,7 +5,7 @@ const D25_SCENARIOS={
  region:{name:'Win Back the Region',turns:10,goal:'Win at least two new Northern contracts (not one-month jobs), complete at least 95% of pallet moves requested in the final month, and finish with cash above £0.'}
 };
 function d25Options(){
- return '<label class="d25-mode" for="d25-mode">How do you want to play?</label><select id="d25-mode"><option value="sandbox">Free play</option>'+Object.entries(D25_SCENARIOS).map(([id,s])=>'<option value="'+id+'">'+s.name+' · '+s.turns+' months</option>').join('')+'</select>';
+ return '<label class="d25-mode" for="d25-mode">How do you want to play?</label><select id="d25-mode"><option value="sandbox">Free Play · 30-year career</option>'+Object.entries(D25_SCENARIOS).map(([id,s])=>'<option value="'+id+'">'+s.name+' · '+s.turns+' months</option>').join('')+'</select>';
 }
 function d25Start(){
  const kind=document.getElementById('d25-mode').value;

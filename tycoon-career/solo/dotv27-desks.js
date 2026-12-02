@@ -104,7 +104,7 @@ function d27Report(results,progressNotes,skip){
  const range=skip?'<p>'+num(skip.count)+' month'+(skip.count===1?'':'s')+' advanced. '+(skip.interrupted?'Stopped because something needs attention.':skip.next?'Stopped at the next decision.':'No interruption.')+'</p>':'';
  d27Modal(monthName(r.month)+' results','<div class="d27-report">'+range+tally+tax+moves+exceptions+
   section('Profit details',why)+section('Moves and incidents',moveDetails)+section(changes?'Tenders, site changes and news':'Tenders and site changes',changeDetails)+'</div>',
-  document.querySelector('#metrics .advance'),'Continue',D32.news.length?'d32News(document.getElementById(&quot;metrics&quot;).lastElementChild)':'');
+  document.querySelector('#metrics .advance'),'Continue',state.careerResult&&r.month===state.careerResult.month?'d45HallResult(document.querySelector(&quot;#metrics .advance&quot;))':D32.news.length?'d32News(document.getElementById(&quot;metrics&quot;).lastElementChild)':'');
 }
 function d27Return(){
  d32Reset();
@@ -465,5 +465,5 @@ function d27Finances(){
    '<div class="d27-decision-actions">'+d27Button('Borrowing',"d27Upgrade(\'bank\');goFromNav(\'investment\')")+d27Button('Rename business','renameBusiness()',false,'quiet')+
     d27Button('Start new game','confirmReset()',false,'danger')+'</div>','','d27-fin-card');
  }
- return '<div class="d27-commercial">'+d27DeskTitle('Finances',explain)+top+nav+main+'</div>';
+ return '<div class="d27-commercial">'+d27DeskTitle('Finances',explain+d45HallButton())+top+nav+main+'</div>';
 }

@@ -1,10 +1,10 @@
 import {createEngine} from '../generated/engine.mjs';
-const TTL=30*86400000;
+export const TTL=180*86400000;
 export class Problem extends Error{constructor(status,message){super(message);this.status=status;}}
 const verify=(b,status,msg)=>{if(!b)throw new Problem(status,msg);};
 const engine=r=>createEngine(r.game.rng);
-export function roomCreate({host,invite,seed,now}){
- return {host,invite,guest:null,expires:now+TTL,game:createEngine(seed).startCareer(),ready:[false,false],rev:[0,0]};
+export function roomCreate({host,invite,seed,now,options}){
+ return {host,invite,guest:null,expires:now+TTL,game:createEngine(seed).startCareer(options),ready:[false,false],rev:[0,0]};
 }
 export function roomSeat(r,k){if(k&&k===r.host)return 0;if(k&&k===r.guest)return 1;throw new Problem(403,'That seat link is not valid.');}
 export function roomRead(r,seat){return {...engine(r).display(r.game,seat),seat,ready:r.ready[seat],rivalReady:r.ready[1-seat],joined:!!r.guest,revision:r.rev[seat],expires:r.expires};}
@@ -27,6 +27,10 @@ export function roomLock(r,seat,month){
  if(month<r.game.month||r.ready[seat])return roomRead(r,seat);
  verify(!r.game.companies[seat].bankrupt,409,'This company has closed.');
  r.ready[seat]=true;r.rev[seat]++;
- if(r.ready.every((x,i)=>x||r.game.companies[i].bankrupt)){r.game=engine(r).advance(r.game);r.ready=[false,false];r.rev=r.rev.map(n=>n+1);}
+ if(r.ready.every((x,i)=>x||r.game.companies[i].bankrupt)){
+  r.game=engine(r).advance(r.game);
+  for(const meta of r.game.meta)if(meta.careerResult&&!meta.careerResult.id)meta.careerResult.id=crypto.randomUUID();
+  r.ready=[false,false];r.rev=r.rev.map(n=>n+1);
+ }
  return roomRead(r,seat);
 }

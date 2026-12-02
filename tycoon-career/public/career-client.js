@@ -1,4 +1,4 @@
-/* Existing v44 views. All mutation buttons send explicit actions to the room. */
+/* Current Free Play views. All mutation buttons send explicit actions to the room. */
 const CAREER_ROOT=new URL('.',document.currentScript.src).pathname;
 const CAREER_API=CAREER_ROOT==='/'?'/api':'/api'+CAREER_ROOT.slice(0,-1);
 const CAREER_SEAT='warehouse-tycoon-career-seat-v1';
@@ -28,7 +28,7 @@ function careerAlert(text=''){
 }
 function careerBanner(){
  if(!matches)return;
- const tag='Month '+matches.month+' · '+matches.publicRival.name+' · ';
+ const tag=monthName(matches.month)+' · '+matches.publicRival.name+' · ';
  message(tag+(matches.joined?(matches.ready?'Turn locked. Waiting for other player.':matches.rivalReady?'Other player is ready.':'Both players lock to close the month.'):'Waiting for the other player to join.'));
  car('invite').hidden=matches.joined||!careerSeat.invite;
  const control=document.querySelector('body > header #metrics .advance');
@@ -47,8 +47,9 @@ function applyWorld(next){
  careerBanner();
  if(!rerender)return;
  state=next.ui;
+ if(state.careerResult?.id&&storageRead('duel-hall-entered:'+state.careerResult.id))state.careerResult.entered=true;
  if(!state.player.sites.some(s=>s.id===oldSite)){selectedSiteId=state.player.sites[0]?.id??null;selected=state.player.sites[0]?.region??'mid';}
- if(newMonth){D21.drafts.clear();D32.news=[];}
+ if(newMonth){D21.drafts.clear();D32.news=next.rivalNews??[];}
  render();careerBanner();
  if(settled&&state.player.last){
   const results=(next.awards??[]).map(x=>({id:x.id,region:x.region,text:x.title+': '+(x.winner?x.winner+' won.':'No award.')}));
@@ -88,6 +89,26 @@ function careerAction(action){
  if(matches?.ready){careerAlert('Your turn is locked until the other player is ready.');return;}
  return careerPost('/action',{month:matches?.month,revision:matches?.revision,action});
 }
+function careerRename(type,old,site){
+ const value=prompt(type==='rename-site'?'Name this warehouse site:':'Business name:',old);
+ if(value===null)return;
+ const name=value.trim().slice(0,45);
+ if(!name){careerAlert('Enter a name.');return;}
+ return careerAction({type,name,...(site?{site}:{})});
+}
+renameBusiness=()=>careerRename('rename-business',state.player.name);
+renameSite=()=>{const s=selectedSite();if(s)return careerRename('rename-site',s.name,s.id);};
+confirmReset=()=>d27Modal('Start another Duel','<p>Your current match stays online. Copy your private recovery link before switching.</p>'+d27Button('Copy recovery link','careerCopy(\'seat\',careerSeat.seatToken)')+d27Button('Create another Duel','makeCareer()'),document.activeElement);
+const careerHallFetch=d45HallFetch;
+d45HallFetch=function(id,body,mode){
+ if(!body)return careerHallFetch(id,body,mode);
+ return fetch('/api/hall-of-fame',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+careerSeat.seatToken},body:JSON.stringify({mode:'duel',format:'career',room:careerSeat.id,name:body.name}),signal:AbortSignal.timeout(8000)}).then(async r=>{
+  if(!r.ok)throw Error('Leaderboard unavailable');
+  const result=await r.json(); if(result.entry)storageSet('duel-hall-entered:'+result.entry,'yes');
+  return result;
+ });
+};
+d22Skip=()=>careerAction({type:'skip-guide'});
 const careerOnSite=(type,extra={})=>careerAction({type,site:selectedSite()?.id,...extra});
 function careerLock(){
  if(!matches?.joined){careerAlert('Share the invite first and wait for the other player.');return;}
@@ -97,7 +118,7 @@ function careerLock(){
 d27Complete=function(source){
  if(!matches?.joined){careerAlert('Share the invite first.');return;}
  if(matches.ready){careerBanner();return;}
- d27Modal('Lock '+monthName(state.month),d45BidWarning()+d31Checklist()+d27Button('Lock my month','careerLock()',state.finished,'wide'),source);
+ d27Modal('Lock '+monthName(state.month),d42Notice()+d45BidWarning()+d31Checklist()+d27Button('Lock my month','careerLock()',state.finished,'wide'),source);
 };
 nextMonth=()=>careerLock();d23Advance=()=>careerLock();
 d21ApplyOps=()=>{const s=selectedSite();if(!s)return;const {roster,trucks}=d21Draft(s);return careerOnSite('ops',{roster,trucks});};
@@ -133,7 +154,7 @@ d34Submit=(i,withdraw)=>{const t=state.tenders[i];if(t)return careerBid(withdraw
 bidAll=()=>careerAction({type:'bid-all'});
 setRate=(k,v)=>careerAction({type:'default',key:k,value:Number(v)});
 async function makeCareer(){
- try{remember(await careerFetch('/rooms',{},null));await forecastCareer();}
+ try{const entry=await careerFetch('/rooms',{mode:car('mode').value,guide:car('guide').checked},null);matches=null;remember(entry);d27Close(false);await forecastCareer();}
  catch(e){careerAlert(e.message);}
 }
 async function careerCopy(kind,val){
@@ -155,6 +176,7 @@ async function careerStart(){
  }else if(careerSeat)await forecastCareer();
  if(location.hash)history.replaceState(null,'',location.pathname);
 }
+car('mode').onchange=()=>{car('guide').disabled=car('mode').value!=='sandbox';};
 car('create').onclick=makeCareer;car('invite').onclick=()=>careerCopy('invite',careerSeat.invite);car('recover').onclick=()=>careerCopy('seat',careerSeat.seatToken);
 careerStart().catch(e=>careerAlert(e.message));
 setInterval(()=>{if(careerSeat&&matches&&!inFlight&&!document.hidden){forecastCareer().catch(()=>{});}},6500);

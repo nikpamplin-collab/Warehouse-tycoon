@@ -113,3 +113,51 @@ test('Rivals comparison exposes final results, never purchases or bids during th
  assert.equal(seen.companies[1].profit,Math.round(closed.companies[1].last.profit));
  assert.deepEqual(Object.keys(seen.companies[0]).sort(),['awards','cash','closed','name','profit','regions','revenue','service','sites']);
 });
+
+test('month 360 locks one net cash result for each solvent seat and both can keep playing',()=>{
+ const r=roomCreate({host:'host',invite:'invite',seed:53,now:0});roomJoin(r,'invite','guest');
+ r.game.month=360;r.game.world.month=360;
+ for(const f of r.game.companies){f.cash=15000000;f.loans=[{id:'sample',balance:60000,months:30,rate:.06,payment:4000}];}
+ assert.equal(roomRead(r,0).ui.careerResult,null);
+ roomLock(r,0,360);const guest=roomLock(r,1,360); const host=roomRead(r,0);
+ assert.equal(guest.month,361);assert.equal(host.ui.careerResult.month,360);
+ assert.match(guest.ui.careerResult.id,/^[a-f0-9-]{36}$/);assert.notEqual(guest.ui.careerResult.id,host.ui.careerResult.id);
+ assert.ok(Number.isSafeInteger(host.ui.careerResult.score));assert.ok(host.ui.careerResult.debt>0);assert.equal(host.ui.careerResult.score,host.ui.careerResult.cash-host.ui.careerResult.debt);
+ const pinned=structuredClone(host.ui.careerResult);
+ const x=roomAction(r,0,{month:361,revision:r.rev[0],action:{type:'rename-business',name:'Nottingham Logistics'}});
+ assert.deepEqual(x.ui.careerResult,pinned);
+ roomLock(r,0,361);roomLock(r,1,361);
+ assert.deepEqual(roomRead(r,0).ui.careerResult,pinned);
+ assert.equal(roomRead(r,0).ui.player.name,'Nottingham Logistics');
+});
+
+test('opening career rows without new metadata still work',()=>{
+ const {e,g}=game();
+ const x=e.advance(g);
+ assert.equal(x.month,2);assert.equal(e.display(x,0).ui.careerResult,null);
+ assert.ok(Array.isArray(e.display(x,0).rivalNews));
+});
+
+test('the optional First Contract guide supplies the same starter jobs to both seats',()=>{
+ const e=createEngine(53),g=e.startCareer({guide:true});
+ const [a,b]=[e.display(g,0),e.display(g,1)];
+ assert.equal(a.ui.firstContract.mode,'guide');assert.equal(b.ui.firstContract.mode,'guide');
+ assert.deepEqual(a.tenders,b.tenders);
+ assert.ok(a.tenders.some(t=>t.name==='Avon Toolworks'));
+ const x=e.command(g,0,{type:'skip-guide'});
+ assert.equal(e.display(x,0).ui.firstContract.mode,'sandbox');assert.equal(e.display(x,1).ui.firstContract.mode,'guide');
+ assert.ok(e.advance(x).world.tenders.some(t=>t.name==='Wye Tool & Fastener'));
+});
+test('all three solo scenarios are available with separate results and no ranked score',()=>{
+ for(const mode of ['cash','peak','region']){
+  const e=createEngine(53),g=e.startCareer({mode,guide:true}),[a,b]=[e.display(g,0),e.display(g,1)];
+  assert.equal(a.ui.challenge.kind,mode);assert.equal(b.ui.challenge.kind,mode);
+  assert.equal(a.player.cash,b.player.cash);assert.equal(a.ui.firstContract.mode,'sandbox');
+  assert.equal(a.player.sites.length,b.player.sites.length);assert.equal(a.player.sites.length,mode==='region'?2:1);
+  for(const c of g.companies)c.cash=10000000;
+  let x=g;for(let i=0;i<10;i++)x=e.advance(x);
+  assert.equal(e.display(x,0).ui.challenge.result.ended,true);
+  x.month=x.world.month=360;x=e.advance(x);
+  assert.equal(e.display(x,0).ui.careerResult,null);
+ }
+});

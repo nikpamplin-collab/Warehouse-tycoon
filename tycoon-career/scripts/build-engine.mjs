@@ -10,6 +10,7 @@ const code=[...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)
 }).join('\n');
 let adapted=code;
 for(const [before,after] of [
+ ["k.id!=='scenario-north'","!k.id.startsWith('scenario-north')"],
  ['function resolveTenders(){','function resolveTenders(second,secondBids={}){'],
  ['for(let c of state.rivals){let offer=aiOffer(c,t);','const b2=second&&secondBids[t.id],s2=b2&&availableSite(second,t);if(s2)offers.push({c:second,s:s2,...b2});for(let c of state.rivals){let offer=aiOffer(c,t);'],
  ['const item=d34Result(t);if(item)notes.push(item);continue;', 'const item=careerNational(t,second,secondBids);if(item)notes.push(item);continue;'],

@@ -35,15 +35,23 @@ async function duelHallScore(env,id,req){
  const t=Array.from(entry,b=>b.toString(16).padStart(2,'0')).join('');
  return {id:t.slice(0,8)+'-'+t.slice(8,12)+'-'+t.slice(12,16)+'-'+t.slice(16,20)+'-'+t.slice(20,32),score:x.score};
 }
+async function careerHallScore(env,id,req){
+ if(!idPattern.test(id||''))return null;
+ const auth=await hash(req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{48})$/)?.[1]);
+ if(!auth)return null;
+ const r=await env.CAREERS.get(env.CAREERS.idFromName(id)).fetch('https://room.internal/hall-score',{headers:{'X-Seat-Digest':auth}});
+ return r.ok?await r.json():null;
+}
 export default {
  async fetch(request,env){
   try{
    const u=new URL(request.url), path=u.pathname;
-   if(path==='/api/hall-of-fame')return await hallRoute(request,env,(id,request)=>duelHallScore(env,id,request));
+   if(path==='/api/hall-of-fame')return await hallRoute(request,env,(id,request,format)=>format==='career'?careerHallScore(env,id,request):duelHallScore(env,id,request));
    if(path==='/api/career'||path.startsWith('/api/career/')){
     u.pathname=path.replace(/^\/api\/career/,'/api');
     return careerWorker.fetch(new Request(u,request),{...env,MATCHES:env.CAREERS});
    }
+   if(path==='/career')return Response.redirect(new URL('/career/',u),302);
    if(path.startsWith('/career/')){
     const r=await env.ASSETS.fetch(request);
     if(!r.headers.get('Content-Type')?.includes('text/html'))return r;

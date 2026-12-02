@@ -3,3 +3,4 @@ generated/
 .wrangler/
 .dev.vars*
 public/career/
+public/classic/

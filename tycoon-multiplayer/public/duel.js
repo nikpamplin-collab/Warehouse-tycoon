@@ -24,7 +24,7 @@ async function api(path,{payload,auth=true}={}){
  return out;
 }
 const roomPath=()=>'/rooms/'+seat.id;
-const link=(key,value)=>new URL('/#'+new URLSearchParams({room:seat.id,[key]:value}),location.origin).href;
+const link=(key,value)=>new URL('/classic/#'+new URLSearchParams({room:seat.id,[key]:value}),location.origin).href;
 async function copy(value){
  if(navigator.clipboard&&isSecureContext){try{await navigator.clipboard.writeText(value);banner.textContent='Link copied.';return;}catch{}}
  const el=document.createElement('input');el.value=value;el.readOnly=true;el.setAttribute('aria-label','Link to copy');banner.replaceChildren(el);el.select();
@@ -132,10 +132,10 @@ async function drawHall(mode='duel'){
  hallBoard.querySelector('select').value=mode;
  const results=hallBoard.querySelector('#hall-results');
  try{
-  const {rows}=await api('/hall-of-fame?mode='+encodeURIComponent(mode),{auth:false});
+  const {rows}=await api('/hall-of-fame?formats=full&mode='+encodeURIComponent(mode),{auth:false});
   if(!results.isConnected)return;
   const money=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
-  results.innerHTML=(hallRank?'<p>Your overall place: #'+hallRank+'.</p>':'')+(rows.length?'<ol class="hall-list">'+rows.map(x=>'<li value="'+x.rank+'"><b>'+esc(x.name)+'</b> · '+(x.mode==='duel'?'Duel':'Free Play')+' · '+money.format(x.score/100)+'</li>').join('')+'</ol>':'<p>No scores yet.</p>');
+  results.innerHTML=(hallRank?'<p>Your overall place: #'+hallRank+'.</p>':'')+(rows.length?'<ol class="hall-list">'+rows.map(x=>'<li value="'+x.rank+'"><b>'+esc(x.name)+'</b> · '+(x.mode==='duel-career'?'Duel':x.mode==='duel'?'Classic Duel':'Free Play')+' · '+money.format(x.score/100)+'</li>').join('')+'</ol>':'<p>No scores yet.</p>');
  }catch{if(results.isConnected)results.textContent='Leaderboard unavailable. Try again when online.';}
 }
 hallToggle?.addEventListener('click',()=>{hallBoard.hidden=!hallBoard.hidden;hallToggle.setAttribute('aria-expanded',String(!hallBoard.hidden));if(!hallBoard.hidden)drawHall();});

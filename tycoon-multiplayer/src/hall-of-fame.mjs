@@ -42,7 +42,8 @@ export async function hallRoute(req,env,duelResult){
   const q=new URLSearchParams();
   if(id)q.set('entry',id.toLowerCase());
   const mode=url.searchParams.get('mode');
-  if(['free-play','duel'].includes(mode))q.set('mode',mode);
+  if(url.searchParams.get('formats')==='full')q.set('formats','full');
+  if(['free-play','duel','duel-career'].includes(mode))q.set('mode',mode);
   return room.fetch('https://hall.internal/rank?'+q);
  }
  if(req.method!=='POST')return response({error:'Method not allowed.'},405);
@@ -53,9 +54,10 @@ export async function hallRoute(req,env,duelResult){
   if(origin!==url.origin)return response({error:'Enter Duel scores from the match.'},403);
   const name=cleanName(input.name);
   if(!/^\p{L}[\p{L}\p{N} ._'-]{0,31}$/u.test(name))return response({error:'Enter a nickname.'},400);
-  const verified=await duelResult?.(input.room,req);
-  if(!verified)return response({error:'Complete a 12-month Duel with a solvent company first.'},409);
-  entry={...verified,name,mode:'duel'};
+  const career=input.format==='career';
+  const verified=await duelResult?.(input.room,req,input.format);
+  if(!verified)return response({error:career?'Complete year 30 in Duel first.':'Complete a Classic Duel with a solvent company first.'},409);
+  entry={...verified,name,mode:career?'duel-career':'duel'};
  }else if(!input?.mode||input.mode==='free-play'){
   const checked=validEntry(input);
   if(checked)entry={...checked,mode:'free-play'};
@@ -89,8 +91,10 @@ export class HallOfFame {
   const rank=own?1+this.sql.exec('SELECT count(*) AS n FROM finishes WHERE score>?',own.score).one().n:null;
   if(post)return response({rank,entry:id});
   const filter=u.searchParams.get('mode');
-  const mode=['free-play','duel'].includes(filter)?filter:null;
-  const rows=this.sql.exec('SELECT name, score, mode, rank() OVER (ORDER BY score DESC) AS rank FROM finishes'+(mode?' WHERE mode=?':'')+' ORDER BY score DESC, submitted, id LIMIT 25',...(mode?[mode]:[])).toArray();
-  return response({rows,rank});
+  const mode=['free-play','duel','duel-career'].includes(filter)?filter:null;
+  const full=u.searchParams.get('formats')==='full'||mode==='duel-career';
+  const clause=mode?(mode==='duel'&&!full?" WHERE mode IN ('duel','duel-career')":" WHERE mode=?"):'';
+  const rows=this.sql.exec('SELECT name, score, mode, rank() OVER (ORDER BY score DESC) AS rank FROM finishes'+clause+' ORDER BY score DESC, submitted, id LIMIT 25',...(clause.endsWith('?')?[mode]:[])).toArray();
+  return response({rows:full?rows:rows.map(r=>r.mode==='duel-career'?{...r,mode:'duel'}:r),rank});
  }
 }
