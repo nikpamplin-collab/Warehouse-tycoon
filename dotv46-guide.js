@@ -19,7 +19,7 @@ const D46Guide={
    screen:'history',target:()=>document.getElementById('d27-fin-top')},
   {title:'Open Bids', copy:'Use Bids to look at the size, timing and term of the work. Check whether it fits before you quote.',
    click:'#d17-nav-market',action:'Open Bids',before:()=>{D34.tab='regional';}},
-  {title:'Set your own rates', copy:'Enter your price per pallet space per month and your price per pallet move. Multiply each rate by the forecast volume, then compare the total with the cost of doing the work and what it needs to contribute to overheads. Quoted revenue is not a profit forecast.',
+  {title:'Set your own rates', copy:'Set your price per pallet space per month and your price per pallet move. Once you’ve worked them out, you can save your own default rates in Bids. Multiply each rate by the forecast volume, then compare the total with the cost of doing the work and what it needs to contribute to overheads. Quoted revenue is not a profit forecast.',
    screen:'market',target:()=>document.querySelector('.d27-tender')||document.querySelector('#d27-bid-all')},
   {title:'Know where to invest', copy:'Use Invest to find racking, docks, borrowing and site expansion. Check the build time and the cash left after the purchase. An order won’t create usable capacity until it’s finished.',
    click:'#d17-nav-investment',action:'Open Invest'},

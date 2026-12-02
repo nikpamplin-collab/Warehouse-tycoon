@@ -25,7 +25,7 @@ try {
   await forward.click();assert.match(await guide.textContent(),/ends a month below −£25,000/);
   await guide.getByRole('button',{name:'Back',exact:true}).click();assert.match(await guide.textContent(),/trading costs/);
   await forward.click();await forward.click();await forward.click();
-  assert.match(await guide.textContent(),/Enter your price per pallet space per month/);
+  assert.match(await guide.textContent(),/Set your price per pallet space per month/);
   await forward.click();await forward.click();assert.match(await guide.textContent(),/Complete month opens a checklist/);
   assert.equal(await page.evaluate(()=>state.month),1);
   await forward.click();await guide.waitFor({state:'hidden'});

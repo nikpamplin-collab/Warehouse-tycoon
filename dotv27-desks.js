@@ -397,7 +397,7 @@ function d38EconomyInfo(source){
 }
 function d27Bids(){
  if(D34.tab==='national'&&d34Unlocked())return d34Board();
- const c=state.player,help=d27Info('bids-help','How Bids works','<p>Storage is priced per pallet per month. One pallet received or despatched counts as one move. The storage filter checks storage only, not staff or docks. Storage must be ready when the bid is awarded. Room left assumes you win just that bid and uses the saved staffing and equipment plan. Estimates are at forecast volumes, not guarantees.</p><p>Price and reputation affect normal awards; trial contracts are ranked by price. Set both prices for each tender. Check your costs in Finances before bidding. One-month jobs do not renew.</p>');
+ const c=state.player,help=d27Info('bids-help','How Bids works','<p>Storage is priced per pallet per month. One pallet received or despatched counts as one move. The storage filter checks storage only, not staff or docks. Storage must be ready when the bid is awarded. Room left assumes you win just that bid and uses the saved staffing and equipment plan. Estimates are at forecast volumes, not guarantees.</p><p>Price and reputation affect normal awards; trial contracts are ranked by price. Enter your own prices, or set default rates to reuse on regional tenders. Check your costs in Finances before bidding. One-month jobs do not renew.</p>');
  const guide=d22Guide();
  const guideCard=guide?d27Panel('<div class="d27-with-info"><b>The First Contract</b>'+d27Info('first-contract','The First Contract',guide.replaceAll('onclick="','onclick="d27Close(false);'))+'</div>','','d27-guide-card'):'';
  d35Sync();const filtered=d35Regional();
@@ -414,7 +414,7 @@ function d27Bids(){
  }).join('');
  return '<div class="d27-commercial">'+d27DeskTitle('UK customer tenders',help)+d38EconomyBadge()+d34Nav()+guideCard+
  '<nav class="d27-choice" aria-label="Filter tenders">'+[['all','All'],['fit','Storage fits'],['spot','Spot hire'],['mine','My bids']].map(([k,l])=>d27Choice(l,"d27BidView(\'"+k+"\')",D27.bidView===k,'d27-bid-'+k)).join('')+'</nav>'+
- '<div class="d27-decision-actions d27-bids-tools">'+d27Button('Compare ('+num(D35.shortlist.size)+')','d35Compare(this)',!D35.shortlist.size,'quiet')+'</div>'+
+ '<div class="d27-decision-actions d27-bids-tools">'+d27Button('Compare ('+num(D35.shortlist.size)+')','d35Compare(this)',!D35.shortlist.size,'quiet')+d27Button('Default rates','d27BidDefaults(this)',state.finished,'quiet')+d27Button('Bid all at default rates','d27BidAll(this)',state.finished,'quiet')+'</div>'+
  d35Pager(filtered.length)+(tiles||d27Panel('<p>'+(D27.bidView==='mine'?'You have not placed any bids this month.':'No tenders match this filter.')+'</p>','','d27-empty'))+'</div>';
 }
 const D27_MAX_BID_RATE=1000;
@@ -425,10 +425,41 @@ function d27RateValue(id){
  return Number.isFinite(n)&&n>=0&&n<=D27_MAX_BID_RATE?Math.round(n*100)/100:NaN;
 }
 function d27RatePairOK(p){
- return [p.storage,p.handling].every(n=>Number.isFinite(n)&&n>=0&&n<=D27_MAX_BID_RATE);
+ return !!p&&[p.storage,p.handling].every(n=>Number.isFinite(n)&&n>=0&&n<=D27_MAX_BID_RATE);
 }
 function d27RegionalRates(id){
  return {storage:d27RateValue('s-'+id),handling:d27RateValue('h-'+id)};
+}
+function d27BidDefaults(source){
+ const rates=state.bidDefaults;
+ const field=(key,label)=>'<label>'+label+'<input type="number" id="d27-default-'+key+'" inputmode="decimal" min="0" max="'+D27_MAX_BID_RATE+'" step="any" value="'+(d27RatePairOK(rates)?rates[key]:'')+'" oninput="d27DefaultCheck()" required></label>';
+ d27Modal('Default rates','<p>Set your own prices to reuse on regional tenders. Existing bids and contracts won’t change.</p><div class="d27-quote-fields">'+
+  field('storage','Storage (£ / pallet / month)')+field('handling','Pallet move (£ / move)')+'</div>'+
+  d27Button('Save default rates','d27SaveDefaults()',!d27RatePairOK(rates),'wide').replace('<button ','<button id="d27-default-save" '),source);
+}
+function d27ReadDefaults(){
+ return {storage:d27RateValue('d27-default-storage'),handling:d27RateValue('d27-default-handling')};
+}
+function d27DefaultCheck(){
+ const button=document.getElementById('d27-default-save');
+ if(button)button.disabled=!d27RatePairOK(d27ReadDefaults());
+}
+function d27SaveDefaults(){const rates=d27ReadDefaults();if(d27RatePairOK(rates))return setBidDefaults(rates);}
+function d27BulkTenders(g){
+ return g.tenders.filter(t=>!t.national&&!g.bids[t.id]&&availableSite(g.player,t));
+}
+function d27BidAll(source){
+ const rates=state.bidDefaults;
+ if(!d27RatePairOK(rates)){d27BidDefaults(source);return;}
+ const count=d27BulkTenders(state).length;
+ d27Modal('Bid all at default rates?',count?'<p>Submit '+num(count)+' new regional bid'+(count===1?'':'s')+' where storage fits. Each uses £'+rates.storage+' per pallet per month and £'+rates.handling+' per move. Existing bids stay as they are. Bidding does not reserve capacity.</p>'+
+  d27Button('Submit default bids','bidAll()',false,'wide'):'<p>No unbid regional tenders fit your available storage. National tenders need a site split and are bid separately.</p>',source);
+}
+function d27UseDefaults(i){
+ const t=state.tenders[i],r=state.bidDefaults;
+ if(!t||t.national||!d27RatePairOK(r))return;
+ const space=document.getElementById('s-'+t.id),moves=document.getElementById('h-'+t.id);
+ if(space&&moves){space.value=String(r.storage);moves.value=String(r.handling);d27Quote(space);}
 }
 function d27Tender(i,source){
  const t=state.tenders[i];if(!t)return;if(t.national){d34View(i,source);return;}
@@ -438,6 +469,7 @@ function d27Tender(i,source){
   d27Button('Withdraw bid','d27FinishBid('+i+',true)',state.finished,'quiet wide'):
   fit?'<div class="d27-quote-fields"><label>Storage (£ / pallet / month)<input type="number" id="s-'+id+'" inputmode="decimal" min="0" max="'+D27_MAX_BID_RATE+'" step="any" required oninput="d27Quote(this)"></label>'+
   '<label>Pallet move (£ / move)<input type="number" id="h-'+id+'" inputmode="decimal" min="0" max="'+D27_MAX_BID_RATE+'" step="any" required oninput="d27Quote(this)"></label></div>'+
+  (d27RatePairOK(state.bidDefaults)?d27Button('Use default rates','d27UseDefaults('+i+')',false,'quiet'):'')+
   '<p class="d27-estimate" id="q-'+id+'" role="status">Enter both rates to see your estimate.</p>'+
   d27Button('Submit bid','d27FinishBid('+i+',false)',true,'wide').replace('<button ','<button id="d27-submit-'+id+'" '):
   '<p class="d27-warning">'+esc(d22Fit(t).label)+'</p>';

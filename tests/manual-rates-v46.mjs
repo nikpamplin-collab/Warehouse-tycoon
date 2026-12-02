@@ -13,7 +13,7 @@ function fixture(){
 }
 function getBids(g){return JSON.parse(g.run('JSON.stringify(state.bids)'));}
 
-test('regional bids start blank and cannot use saved defaults or bulk submission',()=>{
+test('regional bids start blank and ignore legacy seeded rates',()=>{
  const g=fixture();g.run("state.settings={storage:88,handling:77};");
  assert.doesNotMatch(g.run('d27Bids()'),/Default prices|Bid on all that fit|Est\. revenue \/ month/);
  g.run('d27Tender(0,{})');
@@ -63,4 +63,19 @@ test('comparison leaves revenue blank until the player has bid prices',()=>{
  assert.equal(g.run('d35TenderView(reg).gross'),null);
  g.run("state.bids[reg.id]={storage:13,handling:3}");
  assert.equal(g.run('d35TenderView(reg).gross'),6600);
+});
+
+test('defaults start blank, require a pair, persist, and only bulk-bid eligible unbid regional work',()=>{
+ const g=fixture();
+ g.run("state.settings={storage:88,handling:77};d27BidDefaults({})");
+ assert.match(g.el('dialog').innerHTML,/id="d27-default-storage"[^>]*value=""/);
+ assert.match(g.el('dialog').innerHTML,/id="d27-default-handling"[^>]*value=""/);
+ assert.equal(g.run('bidAll()'),false);
+ g.el('d27-default-storage').value='0';g.run('d27SaveDefaults()');
+ assert.equal(g.run('state.bidDefaults'),undefined);
+ g.el('d27-default-handling').value='4.31';g.run('d27SaveDefaults()');
+ g.run("state.tenders.push({...reg,id:'existing'}, {...reg,id:'does-not-fit',spaces:999999});state.bids.existing={storage:33,handling:14};bidAll();");
+ assert.deepEqual(getBids(g),{existing:{storage:33,handling:14},'manual-rates-regional':{storage:0,handling:4.31}});
+ assert.equal(g.run('home.contracts[0].storage'),12);
+ const copy=boot(app,92,g.store);assert.equal(copy.run('state.bidDefaults.handling'),4.31);
 });
