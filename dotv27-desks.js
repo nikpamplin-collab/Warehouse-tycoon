@@ -96,7 +96,7 @@ function d27Report(results,progressNotes,skip){
   (r.missedMoveCharge?'<p class="d27-warning">Missed move charge: '+fmt(r.missedMoveCharge)+' ('+fmt(MISSED_MOVE_RATE)+' per move)</p>':'');
  const exceptions=(incidentCount?'<p class="d27-warning">'+num(incidentCount)+' safety incident'+(incidentCount===1?'':'s')+'. See details below.</p>':'')+
   urgent.map(x=>'<p class="d27-warning">'+esc(x.replace(/^STOCK SHORTAGE:/,'Stock shortage:').replace(/^CHALLENGE COMPLETE:/,'Challenge complete:'))+'</p>').join('')+
-  (state.finished?'<p class="d27-warning">Your business is bankrupt.</p>':'');
+  (state.finished&&!state.careerResult?'<p class="d27-warning">Your business is bankrupt.</p>':'');
  const why=d22Report(r,c);
  const moveDetails='<dl class="d27-report-lines">'+stat('Forecast pallet moves',num(r.forecast))+stat('Pallet move capacity',num(r.capacity))+'</dl>'+incidentSummary(r);
  const bids=tenders||'<p>No tender results this month.</p>';
@@ -104,7 +104,7 @@ function d27Report(results,progressNotes,skip){
  const range=skip?'<p>'+num(skip.count)+' month'+(skip.count===1?'':'s')+' advanced. '+(skip.interrupted?'Stopped because something needs attention.':skip.next?'Stopped at the next decision.':'No interruption.')+'</p>':'';
  d27Modal(monthName(r.month)+' results','<div class="d27-report">'+range+tally+tax+moves+exceptions+
   section('Profit details',why)+section('Moves and incidents',moveDetails)+section(changes?'Tenders, site changes and news':'Tenders and site changes',changeDetails)+'</div>',
-  document.querySelector('#metrics .advance'),'Continue',D32.news.length?'d32News(document.getElementById(&quot;metrics&quot;).lastElementChild)':'');
+  document.querySelector('#metrics .advance'),'Continue',state.careerResult?'d45HallResult(document.querySelector(&quot;#metrics .advance&quot;))':D32.news.length?'d32News(document.getElementById(&quot;metrics&quot;).lastElementChild)':'');
 }
 function d27Return(){
  d32Reset();
@@ -117,7 +117,7 @@ function d27Header(){
  document.getElementById('headline').innerHTML=tab==='office'?'':d27Button('⌂ Return to Home','d27Return()',false,'quiet');
  document.getElementById('metrics').innerHTML=(tab==='office'?d27Button(D32.site?'‹ Back to region':D27.region?'− UK map':D27.map?'＋ Back to warehouse':'− Zoom out to region','d27Zoom()',false,'quiet').replace('<button ',D27.region&&!D32.site?'<button aria-label="− Zoom out to UK map" ':'<button '):'')+
    '<button type="button" class="d27-button quiet d39-reputation" aria-label="Customer reputation: '+d39ReputationLabel(state.player.rep)+'" onclick="d39Reputation(this)"><span aria-hidden="true">'+face(state.player.rep)+'</span></button>'+
-   d27Button(state.finished?'Bankrupt':'Complete month','d27Complete(this)',state.finished,'advance');
+   (state.careerResult?d27Button('Career complete','d45HallResult(this)',false,'advance'):d27Button(state.finished?'Bankrupt':'Complete month','d27Complete(this)',state.finished,'advance'));
  const names=[['office','Home'],['warehouse','Ops Office'],['market','Bids'],['investment','Invest'],['history','Finances'],['rivals','Rivals'],['people','People']];
  document.getElementById('tabs').innerHTML=names.map(([k,v])=>'<button aria-current="'+(tab===k?'page':'false')+'" class="'+(tab===k?'active':'')+'" id="d17-nav-'+k+'" onclick="'+(k==='office'?'d27Return()':"goFromNav(\'"+k+"\')")+'"><span>'+v+'</span></button>').join('');
 }
@@ -465,5 +465,5 @@ function d27Finances(){
    '<div class="d27-decision-actions">'+d27Button('Borrowing',"d27Upgrade(\'bank\');goFromNav(\'investment\')")+d27Button('Rename business','renameBusiness()',false,'quiet')+
     d27Button('Start new game','confirmReset()',false,'danger')+'</div>','','d27-fin-card');
  }
- return '<div class="d27-commercial">'+d27DeskTitle('Finances',explain)+top+nav+main+'</div>';
+ return '<div class="d27-commercial">'+d27DeskTitle('Finances',explain+d45HallButton())+top+nav+main+'</div>';
 }

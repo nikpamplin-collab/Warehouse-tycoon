@@ -42,7 +42,7 @@ function d23Advance(){
  for(;i<3;){
   last=nextMonth(true);i++;
   interrupted=!!D32.news.length||state.events.some(e=>!/^(RIVAL EXPANSION|OBJECTIVE ACHIEVED)/.test(e))||!!state.player.last?.incidents?.length;
-  if(interrupted||d23Signals().length)break;
+  if(state.finished||interrupted||d23Signals().length)break;
  }
  render();
  if(last)report(last.results,last.progressNotes,{count:i,interrupted,next:!!d23Signals().length});

@@ -1,0 +1,6 @@
+.d45-hall-finish{text-align:center}
+.d45-hall-finish label{display:block;text-align:left;margin-top:1rem}
+.d45-hall-trophy{display:block;font-size:3.25rem;animation:d45-hall-arrive .65s cubic-bezier(.2,.7,.25,1.22) both}
+.d45-hall-score{display:block;font-variant-numeric:tabular-nums;font-size:clamp(1.65rem,9vw,3rem);color:var(--gold,#ffce75);animation:d45-hall-arrive .55s .14s ease-out both;overflow-wrap:anywhere}
+@keyframes d45-hall-arrive{from{opacity:0;transform:translateY(12px) scale(.85)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.d45-hall-trophy,.d45-hall-score{animation:none}}
