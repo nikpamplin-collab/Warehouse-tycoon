@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const roots=[process.env.WT_V45,new URL('..',import.meta.url).pathname];let active=0;
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
+const server=http.createServer((req,res)=>{
+ const url=new URL(req.url,'http://local');const f=url.pathname.replace(/^\/game\//,'')||'index.html',src=path.join(roots[active],f);
+ if(!/^[\w.-]+$/.test(f)||!types[path.extname(src)]||!fs.existsSync(src))return res.writeHead(404).end();
+ res.setHeader('Content-Type',types[path.extname(src)]);res.setHeader('Cache-Control','no-cache');res.end(fs.readFileSync(src));
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const browser=await chromium.launch({executablePath:process.env.WT_CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
+try{
+ const ctx=await browser.newContext({viewport:{width:390,height:800},isMobile:true,hasTouch:true});
+ const p=await ctx.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
+ const url='http://127.0.0.1:'+server.address().port+'/game/';
+ await p.goto(url);
+ assert.match(await p.title(),/DOTv45/);
+ await p.getByRole('button',{name:'Start playing',exact:true}).click();
+ const saved=await p.evaluate(()=>{state.month=34;state.player.name='Retained Career';state.player.cash=564321;
+  state.player.sites[0].racks=5;state.settings.storage=73;state.settings.handling=71;
+  const t=state.tenders[0];state.bids[t.id]={storage:13.75,handling:2.91};
+  save();return {id:t.id,cash:state.player.cash,racks:state.player.sites[0].racks};});
+ await p.evaluate(()=>navigator.serviceWorker.ready);
+ active=1;await p.reload();
+ await p.waitForFunction(()=>document.title.includes('DOTv46'));
+ await p.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.includes('DOTv46'));
+ assert.deepEqual(await p.evaluate(id=>[state.month,state.player.name,state.player.cash,state.player.sites[0].racks,state.bids[id].storage],saved.id),[34,'Retained Career',saved.cash,saved.racks,13.75]);
+ await p.locator('#d17-nav-investment').click();
+ await p.getByRole('button',{name:'Expansion',exact:true}).click();
+ await p.getByText('Extend this warehouse',{exact:true}).waitFor();
+ await p.locator('#d46-growth-region').selectOption('south');
+ await p.getByText('Open a warehouse in another region').waitFor();
+ await p.getByRole('button',{name:'Automation',exact:true}).click();
+ assert.equal(await p.getByRole('heading',{name:'Continuous improvement programme'}).count(),0);
+ await p.getByRole('button',{name:'Improvement',exact:true}).click();
+ await p.getByRole('heading',{name:'Continuous improvement programme'}).waitFor();
+ await ctx.setOffline(true);await p.reload();
+ await p.locator('#d46-guide-start').waitFor();
+ assert.equal(await p.evaluate(()=>state.month),34);
+ assert.deepEqual(errs,[]);
+ console.log('v45 to v46 save, explicit older bid preservation, new Invest routes, and offline shell verified');
+}finally{await browser.close();server.close();}

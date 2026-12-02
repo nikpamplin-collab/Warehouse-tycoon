@@ -1,0 +1,8 @@
+.d46-live-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 .75rem}
+.d46-live-tabs [aria-pressed=true]{box-shadow:0 0 0 2px var(--night-accent,#f4ab46) inset}
+.d46-live-board{overflow-x:auto;max-width:100%;margin:.5rem 0}
+.d46-live-board th,.d46-live-board td{white-space:normal}
+.d46-live-board td:last-child{white-space:nowrap}
+.d46-live-own{border-top:1px solid var(--night-line,#485363);margin:.8rem 0;padding-top:.75rem}
+.d46-live-own label{display:block}
+.d46-live-own input{max-width:100%}

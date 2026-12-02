@@ -24,8 +24,17 @@ test('Operations has day-to-day actions, Investment has capital, and Finances ha
  assert.match(g.u(),/id="d15-staff"/);
  assert.doesNotMatch(g.u(),/Borrow £25k|Appraise expansion|Automation equipment|onclick="openRegion/);
  move(g,'investment');
+ assert.match(g.u(),/data-d27-invest="expansion"/);
+ assert.doesNotMatch(g.u(),/View estimated cost and impact/);
+ g.run("d27Upgrade('expansion')");
  assert.match(g.u(),/View estimated cost and impact/);
- assert.match(g.u(),/Automation/);
+ assert.match(g.u(),/Open a warehouse in another region/);
+ g.run("d46ChooseExpansionRegion('south')");
+ assert.match(g.u(),/<option value="south" selected>South East/);
+ g.run("d27Upgrade('flow')");
+ assert.doesNotMatch(g.u(),/Continuous improvement programme/);
+ g.run("d27Upgrade('improvement')");
+ assert.match(g.u(),/Continuous improvement programme/);
  g.run("d27Upgrade('bank')");assert.match(g.u(),/onclick="borrow\(/);
  assert.doesNotMatch(g.u(),/onclick="staff\(|id="d15-staff"/);
  move(g,'history');

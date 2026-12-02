@@ -146,9 +146,8 @@ function d21Render() {
 }
 function d21BidQuote(input){
  const id=input.id.slice(2),t=state.tenders.find(t=>t.id===id);if(!t)return;
- const value=(p,k)=>{const x=document.getElementById(p+'-'+id).value.trim();return x===''?tenderDefault(t,k):Number(x);};
- const a=value('s','storage'),b=value('h','handling');
- document.getElementById('q-'+id).textContent=[a,b].every(n=>Number.isFinite(n)&&n>=0)
-  ? 'Estimated monthly revenue at forecast volumes: '+fmt(t.spaces*a+t.moves*b)+' · starts '+monthName(t.start)
-  : 'Enter a valid, non-negative price.';
+ const rates=d27RegionalRates(id);
+ document.getElementById('q-'+id).textContent=d27RatePairOK(rates)
+  ? 'Estimated monthly revenue at forecast volumes: '+fmt(t.spaces*rates.storage+t.moves*rates.handling)+' · starts '+monthName(t.start)
+  : 'Enter both rates to estimate revenue.';
 }

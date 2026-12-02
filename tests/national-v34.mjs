@@ -10,7 +10,8 @@ test('national is locked before a second region, then separate and not bulk-bid'
  g.run('state.player.cash=1e7;state.player.sites.push(site("north"));state.tenders.push(...d34Offer(state,true));render()');
  assert.doesNotMatch(g.u(),/Retail network contract/);
  g.run('state.player.sites.forEach(s=>{s.racks=9;s.staff=6;s.shiftStaff=[6,0,0]});bidAll()');
- assert.equal(g.run('state.bids[state.tenders.find(t=>t.national).id]'),undefined);
+ assert.equal(g.run('Object.keys(state.bids).length'),0);
+ assert.doesNotMatch(g.u(),/Default prices|Bid on all that fit/);
  g.run('d34Switch("national")');assert.match(g.u(),/Retail network contract/);
  assert.doesNotMatch(g.u(),/Bid on all that fit/);
 });

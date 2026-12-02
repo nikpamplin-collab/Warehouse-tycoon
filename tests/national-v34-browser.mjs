@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';import http from 'node:http';import path from 'node:path';
 import {fileURLToPath} from 'node:url';import {createRequire} from 'node:module';
-const {chromium}=createRequire(import.meta.url)('playwright');
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('..',import.meta.url));
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{const f=new URL(req.url,'http://local').pathname.replace(/^\/game\//,'')||'index.html',src=path.join(root,f);if(!/^[\w.-]+$/.test(f)||!mime[path.extname(src)]||!fs.existsSync(src))return res.writeHead(404).end();res.setHeader('Content-Type',mime[path.extname(src)]);res.end(fs.readFileSync(src));});
@@ -36,6 +36,10 @@ try{
   await btn('Close').click();
   await p.evaluate(()=>{state.player.sites.forEach(s=>{s.racks=9;s.staff=6;s.shiftStaff=[6,0,0]});});
   await btn('View national tender').click();
+  const storage=p.locator('#d34-storage'),moves=p.locator('#d34-handling');
+  assert.equal(await storage.inputValue(),'');assert.equal(await moves.inputValue(),'');
+  assert.equal(await btn('Submit one bid').isDisabled(),true);
+  await storage.fill('12');assert.equal(await btn('Submit one bid').isDisabled(),true);await moves.fill('3');
   await p.locator('#d34-split-0').fill('750');assert.equal(await btn('Submit one bid').isDisabled(),true);
   await p.locator('#d34-split-0').fill('700');assert.equal(await btn('Submit one bid').isEnabled(),true);
   assert.equal(await p.locator('#d34-assigned-1').innerText(),'300');

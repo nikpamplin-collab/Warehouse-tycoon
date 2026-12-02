@@ -64,8 +64,8 @@ function d35TenderView(t){
  const depot=availableSite(state.player,t), sites=owned(state.player,t.region);
  const cap=(depot?[depot]:sites).map(s=>({s,...d34Headroom(state.player,s,t)})).sort((a,b)=>b.storage-a.storage||b.moves-a.moves)[0];
  const ready=cap?freeForTender(cap.s,t,siteSpace(cap.s)):0;
- const b=state.bids[t.id], prices=[b?.storage??tenderDefault(t,'storage'),b?.handling??tenderDefault(t,'handling')];
- return {cap,ready,gross:t.spaces*prices[0]+t.moves*prices[1]};
+ const b=state.bids[t.id];
+ return {cap,ready,gross:b?t.spaces*b.storage+t.moves*b.handling:null};
 }
 function d35QuoteCapacity(t){
  const {cap}=d35TenderView(t);if(!cap)return '';
@@ -85,7 +85,7 @@ function d35Compare(source){
  const summary='<table class="d27-table d35-compare"><thead><tr><th scope="col">Compare</th>'+chosen.map(t=>'<th scope="col">'+esc(d26TenderName(t))+'</th>').join('')+'</tr></thead><tbody>'+
  row('Pallet spaces after award', (t,v)=>remaining(t.spaces,v.cap?.storage))+
  row('Monthly moves after award', (t,v)=>remaining(d45Moves(t),v.cap?.moves))+
- row('Est. revenue / mo',(_,v)=>fmt(v.gross))+
+ row('Est. revenue / mo',(_,v)=>v.gross===null?'Rates not entered':fmt(v.gross))+
  row('Starts',t=>esc(monthName(t.start)))+row('Term',t=>num(t.term)+' mo')+
  row('',t=>d27Button('View','d35CompareOpen('+state.tenders.indexOf(t)+')',false,'quiet'))+'</tbody></table>';
  d27Modal('Compare tenders','<p class="d35-compare-label">Assumes you win each bid on its own</p>'+summary,source);

@@ -16,7 +16,7 @@ test('spot can fit the unchanged starter, permits premium, bills both legs once 
  const g=open();
  assert.equal(g.run("siteSpace(selectedSite())"),250);
  assert.equal(g.run("state.tenders.filter(t=>!t.spot).some(t=>availableSite(state.player,t))"),false);
- const s=g.run(`(()=>{let t={id:'sample',name:'Spot sample',region:'mid',spaces:100,moves:200,term:1,start:2,spot:true,marketPrice:1.65};state.tenders=[t];state.rivals=[];go('market');const markup=document.getElementById('view').innerHTML;bidAll();const b=state.bids[t.id];resolveTenders();state.month=2;const s=selectedSite();s.staff=1;const r=runSite(state.player,s,2);state.month=3;return [markup.includes('spot-badge'),b.storage,b.handling,s.contracts[0].end,r.storage,r.handling,r.spotRevenue,renewalTenders(state).length]})()`);
+ const s=g.run(`(()=>{let t={id:'sample',name:'Spot sample',region:'mid',spaces:100,moves:200,term:1,start:2,spot:true,marketPrice:1.65};state.tenders=[t];state.rivals=[];go('market');const markup=document.getElementById('view').innerHTML;document.getElementById('s-sample').value='26.4';document.getElementById('h-sample').value='9.07';placeBid(t.id);const b=state.bids[t.id];resolveTenders();state.month=2;const s=selectedSite();s.staff=1;const r=runSite(state.player,s,2);state.month=3;return [markup.includes('spot-badge'),b.storage,b.handling,s.contracts[0].end,r.storage,r.handling,r.spotRevenue,renewalTenders(state).length]})()`);
  assert.deepEqual(Array.from(s),[true,26.4,9.07,2,2640,1814,4454,0]);
  assert.equal(g.run(`freeForTender({contracts:[{start:2,end:2,spaces:100},{start:3,end:4,spaces:200}]},{start:2,term:1},250)`),150);
 });
