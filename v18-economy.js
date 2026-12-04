@@ -2,7 +2,7 @@
 const V18 = Object.freeze({
   playerOverhead:{mid:25000,north:21875,south:37500},
   extensionCost:1000000, loanRate:.08/12, loanTerm:36, drawStep:25000,
-  collateralAdvance:.45, loanCover:1.5, tradingMonths:9, totalDebtCap:2000000, businessDebtCap:350000,
+  collateralAdvance:.45, loanCover:1.5, tradingMonths:9, businessProfitMonths:6, totalDebtCap:2000000, businessDebtCap:350000,
   spotPrice:1.65
 });
 function playerSiteOverhead(s) {
@@ -59,12 +59,25 @@ function d43Trading(c){
 }
 function v18LoanOffer(c){
   const debt=d43Debt(c), trading=d43Trading(c), assets=v18OwnedValue(c);
-  const security=loanRound(Math.min(assets*V18.collateralAdvance,valuation(c)*.6)-debt.balance);
+  const valuationLimit=valuation(c)*.6, assetLimit=assets*V18.collateralAdvance;
+  const security=loanRound(Math.min(assetLimit,valuationLimit)-debt.balance);
   const affordability=Math.max(0,trading.earnings/V18.loanCover-debt.service)/monthlyPayment(1);
-  const limits=[['Owned collateral',security],['Repayment capacity',affordability],['Debt limit',debt.businessRoom]].sort((a,b)=>a[1]-b[1]);
-  const seasoned=trading.months>=V18.tradingMonths&&trading.profitable>=6;
-  const available=seasoned?Math.floor(Math.max(0,limits[0][1])/100)*100:0;
-  return {assets,security,affordability,available,overallRoom:debt.overallRoom,reason:seasoned?limits[0][0]:'Need 9 months of trading, at least 6 profitable'};
+  const limits=[['Owned collateral',security,'collateral'],['Repayment capacity',affordability,'earnings'],['Debt limit',debt.businessRoom,'debt']].sort((a,b)=>a[1]-b[1]);
+  const [label,room,limit]=limits[0];
+  const seasoned=trading.months>=V18.tradingMonths&&trading.profitable>=V18.businessProfitMonths;
+  const available=seasoned?Math.floor(Math.max(0,room)/100)*100:0;
+  const blocker=trading.months<V18.tradingMonths?'trading':trading.profitable<V18.businessProfitMonths?'profit':available?null:limit;
+  let explanation;
+  if(blocker==='trading')explanation=`Trading record: ${trading.months} of ${V18.tradingMonths} completed months. At least ${V18.businessProfitMonths} of those must be profitable (${trading.profitable} so far).`;
+  else if(blocker==='profit')explanation=`Profitable months: ${trading.profitable} of the last ${V18.tradingMonths}. You need at least ${V18.businessProfitMonths}.`;
+  else if(limit==='collateral'){
+    const securityBasis=assetLimit<=valuationLimit?'owned assets':'business valuation';
+    explanation=`Limited by ${securityBasis}: ${fmt(Math.min(assetLimit,valuationLimit))} lending value before ${fmt(debt.balance)} of existing debt. The bank needs at least £100 of headroom.`;
+  }else if(limit==='earnings'){
+    const minEarnings=V18.loanCover*(debt.service+monthlyPayment(100));
+    explanation=`Limited by repayments: ${money(trading.earnings)}/month in recurring earnings, with ${fmt(debt.service)}/month already owed. The bank needs about ${fmt(minEarnings)}/month before it can lend another £100.`;
+  }else explanation=`Limited by the ${fmt(debt.overallRoom<=debt.businessRoom?V18.totalDebtCap:V18.businessDebtCap)} debt cap. ${fmt(debt.businessRoom)} room left.`;
+  return {assets,security,affordability,available,overallRoom:debt.overallRoom,reason:seasoned?label:'Need 9 months of trading, at least 6 profitable',blocker,explanation};
 }
 function v18LoanPayment(c){
   const loans=syncV18Loans(c);
