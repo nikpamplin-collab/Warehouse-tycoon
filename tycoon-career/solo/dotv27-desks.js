@@ -1,5 +1,5 @@
 /* DOTv27: view-only desks; transactions and calculations use the existing engine. */
-const D27={map:false,region:null,pair:['player',null],bidView:'all',financeView:'trading',info:new Map(),modalFocus:null,modalOpen:false};
+const D27={map:false,region:null,pair:['player',null],bidView:'all',financeView:'trading',financePage:0,contractOffset:0,contractSite:null,info:new Map(),modalFocus:null,modalOpen:false};
 const d27Disabled=x=>x?' disabled':'';
 const d27Button=(label,action,disabled=false,style='')=>'<button type="button" class="d27-button '+style+'" onclick="'+action+'"'+d27Disabled(disabled)+'>'+label+'</button>';
 const d27Info=(id,title,detail)=>{
@@ -289,11 +289,11 @@ function d27RackStep(dx){
  document.querySelector('#d21-upgrade .d27-step button:'+(dx<0?'first':'last')+'-child')?.focus({preventScroll:true});
 }
 function d27Bank(){
- const c=state.player,q=v18LoanOffer(c), starter=d26StarterAvailable(c), dead=state.finished;
+ const c=state.player,q=v18LoanOffer(c), starter=d26StarterOffer(c), dead=state.finished;
  const line=(label,value)=>'<div class="d27-cost"><span>'+label+'</span><strong>'+value+'</strong></div>';
  return d27Panel('<div class="d27-with-info"><h3>Borrow</h3>'+d27Info('loans','Borrowing','<p>8% annual rate, charged monthly. New loans run for 36 months. Business loan limits are based on eligible assets and the ability to repay.</p><p>Starter loans are free-play only: £25,000 at opening, up to £75,000 after three completed months, within the first year. Repaying does not restore the allowance. Business loans including starter debt are capped at £350,000. Total debt, including mortgages, is capped at £2 million.</p>')+'</div>'+
-  (d26FreePlay()?line('Starter loan available',fmt(starter))+d27Button('Borrow '+fmt(Math.min(starter,V18.drawStep)||V18.drawStep)+' starter cash','d26BorrowStarter()',dead||!starter,'wide'):'')+
-  line('Business credit available',fmt(q.available))+line('Room under total debt limit',fmt(q.overallRoom))+'<p>'+esc(q.reason)+'</p>'+d27Button('Borrow '+fmt(Math.min(q.available,V18.drawStep)||V18.drawStep),'borrow()',dead||!q.available,'wide'),'','d27-buy')+
+  (d26FreePlay()?line('Starter loan available',fmt(starter.available))+(starter.explanation?'<p class="d27-bank-note">'+esc(starter.explanation)+'</p>':'')+d27Button('Borrow '+fmt(Math.min(starter.available,V18.drawStep)||V18.drawStep)+' starter cash','d26BorrowStarter()',dead||!starter.available,'wide'):'')+
+  line('Business credit available',fmt(q.available))+line('Room under total debt limit',fmt(q.overallRoom))+(q.explanation?'<p class="d27-bank-note">'+esc(q.explanation)+'</p>':'')+d27Button('Borrow '+fmt(Math.min(q.available,V18.drawStep)||V18.drawStep),'borrow()',dead||!q.available,'wide'),'','d27-buy')+
  d27Panel('<div class="d27-with-info"><h3>Repay</h3>'+d27Info('repay','Repayment','<p>Repay up to £25,000 from available cash. Any scheduled loan repayments continue until the balance is cleared.</p>')+'</div>'+
   line('Loan balance',fmt(c.debt))+d27Button('Repay up to £25,000','repay()',dead||c.debt<=0||c.cash<=0,'wide'),'','d27-buy')+
  (c.loans||[]).filter(l=>l.purpose==='new-site').map(l=>d27Panel('<div class="d27-with-info"><h3>'+esc(regionOf(l.region).name)+' site mortgage</h3></div>'+
@@ -498,6 +498,108 @@ function d27FinishBid(i,withdraw){
 function d27FinanceSwitch(k){
  if(!['trading','contracts','company'].includes(k))return;D27.financeView=k;render();document.getElementById('d27-fin-'+k)?.focus({preventScroll:true});
 }
+const D27_FIN_WINDOW=6;
+function d27WindowControls(kind,index,max,caption){
+ if(!max)return '';
+ const before=kind==='contracts'?'Earlier months':'Newer months', after=kind==='contracts'?'Later months':'Older months';
+ return '<nav class="d27-period" aria-label="'+(kind==='contracts'?'Contract timeline period':'Financial history period')+'">'+
+ '<button class="d27-button quiet" type="button" id="d27-'+kind+'-back" onclick="d27PagePeriod(\''+kind+'\',-1)"'+d27Disabled(index===0)+' aria-label="'+before+'">‹</button>'+
+ '<strong>'+esc(caption)+'</strong><button class="d27-button quiet" type="button" id="d27-'+kind+'-forward" onclick="d27PagePeriod(\''+kind+'\',1)"'+d27Disabled(index>=max)+' aria-label="'+after+'">›</button></nav>';
+}
+function d27PagePeriod(kind,delta){
+ const key=kind==='contracts'?'contractOffset':'financePage';
+ D27[key]=Math.max(0,D27[key]+delta);render();
+ const next=document.getElementById('d27-'+kind+'-'+(delta<0?'back':'forward'));
+ (next?.disabled?document.getElementById('d27-'+kind+'-'+(delta<0?'forward':'back')):next)?.focus({preventScroll:true});
+}
+function d27RecordedMoney(value){return Number.isFinite(value)?money(value):'—';}
+function d27FinanceMonthCost(r){
+ const revenue=(r.storage||0)+(r.handling||0);
+ return Number.isFinite(r.profit)?revenue-r.profit:null;
+}
+function d27HistoryTable(c){
+ const results=c.history.filter(r=>Number.isFinite(r.month)).slice().reverse();
+ if(!results.length)return '';
+ const max=Math.floor((results.length-1)/D27_FIN_WINDOW);D27.financePage=Math.min(D27.financePage,max);
+ const rows=results.slice(D27.financePage*D27_FIN_WINDOW,(D27.financePage+1)*D27_FIN_WINDOW);
+ const hasOldDebt=rows.some(r=>!Number.isFinite(r.debt));
+ const body=rows.map(r=>'<tr><th scope="row"><button class="d27-month-link" type="button" aria-label="View '+esc(monthName(r.month))+' trading details" onclick="d27OpenFinanceMonth(this,'+r.month+')">'+esc(monthName(r.month))+'</button></th>'+
+ '<td>'+money((r.storage||0)+(r.handling||0))+'</td><td>'+d27RecordedMoney(d27FinanceMonthCost(r))+'</td><td class="'+(r.profit<0?'d27-negative':'')+'">'+d27RecordedMoney(r.profit)+'</td><td>'+d27RecordedMoney(r.closingCash??r.cash)+'</td><td>'+d27RecordedMoney(r.debt)+'</td></tr>').join('');
+ return d27Panel('<div class="d27-with-info"><h3>Month by month</h3>'+d27Info('monthly-history','Month by month','<p>Tap a month for its costs and sales. Costs include interest and any tax, not repayment of loan principal. Cash and debt are recorded at month close, not what is available right now.</p>')+'</div>'+
+ d27WindowControls('history',D27.financePage,max,monthName(rows.at(-1).month)+' to '+monthName(rows[0].month))+
+ '<p class="d27-fin-swipe">Swipe for cash and debt.</p><div class="d27-fin-scroll" role="region" aria-label="Trading history. Scroll across for all columns." tabindex="0"><table class="d27-fin-ledger d27-fin-history" aria-label="Month-by-month company finances"><thead><tr><th scope="col">Month</th><th scope="col">Revenue</th><th scope="col">Costs</th><th scope="col">Profit</th><th scope="col">Closing cash</th><th scope="col">Closing debt</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
+ (hasOldDebt?'<p class="d27-history-note">Older months did not record closing debt.</p>':''),'','d27-fin-card d27-history-card');
+}
+function d27OpenFinanceMonth(source,m){
+ const h=state.player.history,i=h.findIndex(r=>r.month===m);if(i<0)return;
+ const r=h[i], costs=d22Drivers(r,h[i-1]);
+ const list=costs.filter(x=>x.value).map(x=>'<tr><th scope="row">'+esc(x.name)+'</th><td>'+money(x.value)+'</td></tr>').join('');
+ d27Modal(monthName(m)+' trading details','<table class="d27-fin-ledger" aria-label="Trading breakdown"><tbody>'+list+
+ '<tr><th scope="row">Profit</th><td>'+d27RecordedMoney(r.profit)+'</td></tr>'+
+ '<tr><th scope="row">Loan principal repaid</th><td>'+d27RecordedMoney(r.principal)+'</td></tr>'+
+ '<tr><th scope="row">Closing cash</th><td>'+d27RecordedMoney(r.closingCash??r.cash)+'</td></tr>'+
+ '<tr><th scope="row">Closing debt</th><td>'+d27RecordedMoney(r.debt)+'</td></tr></tbody></table>'+
+ (r.incidents?.length?incidentSummary(r):''),source);
+}
+function d27ChooseContractSite(id){
+ if(!state.player.sites.some(s=>s.id===id))return;
+ D27.contractSite=id;D27.contractOffset=0;render();document.getElementById('d27-contract-site')?.focus({preventScroll:true});
+}
+function d27StorageSeries(s,start,count,current){
+ // Apply only storage-changing work in the same order and at the same month boundary as progress().
+ const next={...s,projects:(s.projects||[]).map(p=>({...p})),automationAssets:(s.automationAssets||[]).map(a=>({...a}))};
+ const advance=m=>{
+  for(const p of [...next.projects])if(--p.remaining<=0){
+   if(p.type==='Racking')next.racks++;
+   if(p.type==='Expansion')next.sections++;
+   if(p.type==='Automation'){
+    const i=p.section??newAutomationSection(next);
+    if(i!==undefined&&!assetFor(next,i))next.automationAssets.push({section:i,commissioned:m,expires:m+AUTO_LIFE});
+   }
+   if(p.type==='Replacement'){
+    const a=assetFor(next,p.section);
+    if(a){a.commissioned=m;a.expires=m+AUTO_LIFE;}
+   }
+   next.projects.splice(next.projects.indexOf(p),1);
+  }
+ };
+ for(let m=current+1;m<=start;m++)advance(m);
+ return Array.from({length:count},(_,i)=>{
+  const m=start+i;if(i)advance(m);
+  const capacity=Math.round(Array.from({length:next.sections},(_,j)=>sectionBaseSpaces(next,j)*sectionFactor(next,j,m)).reduce((a,b)=>a+b,0));
+  const booked=contracts(s,m).reduce((a,k)=>a+(k.spaces||0),0);
+  return {m,capacity,booked};
+ });
+}
+function d27StorageChart(points){
+ const max=Math.max(1,...points.flatMap(p=>[p.booked,p.capacity]));
+ const coords=points.map(p=>'<div class="d27-storage-point"><div class="d27-storage-track"><b aria-hidden="true" style="height:'+Math.round(p.booked/max*100)+'%"></b><i aria-hidden="true" style="height:'+Math.round(p.capacity/max*100)+'%"></i></div><strong>'+esc(monthName(p.m).slice(0,3))+'</strong></div>').join('');
+ return '<div class="d27-storage-key" aria-hidden="true"><span>Forecast storage</span><span>Usable capacity</span></div><div class="d27-storage-chart" aria-hidden="true">'+coords+'</div>'+
+ '<details class="d27-storage-details"><summary>Monthly pallet spaces</summary><table class="d27-fin-ledger"><thead><tr><th scope="col">Month</th><th scope="col">Forecast</th><th scope="col">Capacity</th></tr></thead><tbody>'+
+ points.map(p=>'<tr><th scope="row">'+esc(monthName(p.m))+'</th><td class="'+(p.booked>p.capacity?'d27-negative':'')+'">'+num(p.booked)+(p.booked>p.capacity?' · over':'')+'</td><td>'+num(p.capacity)+'</td></tr>').join('')+'</tbody></table></details>';
+}
+function d27ContractDesk(c){
+ const site=c.sites.find(s=>s.id===D27.contractSite)||selectedSite()||c.sites[0];
+ if(!site)return d27Panel('<p>No warehouses to forecast.</p>','','d27-empty');
+ const now=state.month, all=committed(site,now).slice().sort((a,b)=>a.end-b.end||a.start-b.start);
+ const max=Math.max(0,Math.floor((Math.max(now,...all.map(k=>k.end))-now)/D27_FIN_WINDOW));D27.contractOffset=Math.min(D27.contractOffset,max);
+ const from=now+D27.contractOffset*D27_FIN_WINDOW,to=from+D27_FIN_WINDOW-1;
+ const points=d27StorageSeries(site,from,D27_FIN_WINDOW,now);
+ const pick=c.sites.length>1?'<div class="d27-contract-picker"><label for="d27-contract-site">Warehouse</label><select id="d27-contract-site" onchange="d27ChooseContractSite(this.value)">'+c.sites.map(s=>'<option value="'+esc(s.id)+'"'+(s===site?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></div>':'';
+ const rows=all.filter(k=>k.start<=to&&k.end>=from).map(k=>{
+  const left=Math.max(k.start,from)-from,end=Math.min(k.end,to)-from+1;
+  return '<li class="d27-timeline-row"><div><h4>'+esc(d26TenderName(k))+'</h4><p>'+esc(monthName(k.start))+' to '+esc(monthName(k.end))+' · '+num(k.end-k.start+1)+' '+(k.end===k.start?'month':'months')+' · '+num(k.spaces)+' spaces</p></div>'+
+  '<div class="d27-timeline-track" aria-hidden="true"><span style="grid-column:'+(left+1)+' / '+(end+1)+'"></span></div><details><summary>Contract details</summary>'+
+   d27Numbers([['Moves / month',num(k.moves)],['Storage / pallet','£'+Number(k.storage||0).toFixed(2)],['Per move','£'+Number(k.handling||0).toFixed(2)]])+'</details></li>';
+ }).join('');
+ const labels=points.map(p=>'<span>'+esc(monthName(p.m).slice(0,3))+'</span>').join('');
+ const shortage=points.find(p=>p.booked>p.capacity);
+ return d27Panel(pick+'<div class="d27-with-info"><h3>Storage forecast</h3>'+d27Info('storage-outlook','Storage forecast','<p>Forecast uses the pallet spaces on signed contracts, by their start and end months. It excludes open bids and volume swings. Capacity includes work already ordered and known automation downtime.</p>')+'</div>'+
+ d27WindowControls('contracts',D27.contractOffset,max,monthName(from)+' to '+monthName(to))+
+ (shortage?'<p class="d27-negative">Over capacity in '+esc(monthName(shortage.m))+': '+num(shortage.booked-shortage.capacity)+' spaces short.</p>':'')+
+ '<p>'+esc(monthName(from))+': '+num(points[0].booked)+' forecast / '+num(points[0].capacity)+' spaces available.</p>'+d27StorageChart(points),'','d27-fin-card d27-contract-card')+
+ d27Panel('<h3>Contract timeline</h3>'+(rows?'<div class="d27-timeline-axis" aria-hidden="true">'+labels+'</div><ul class="d27-timeline">'+rows+'</ul>':'<p>'+(all.length?'No signed contracts in these months.':'No customer contracts.')+'</p>'),'','d27-fin-card d27-contract-card');
+}
 function d27Finances(){
  const c=state.player,r=c.last;
  const explain=d27Info('finance-help','How Finances works','<p>Profit includes the month’s interest but does not subtract loan principal repayments. Those reduce cash. Current cash can also change after the month closes when you buy, borrow or repay.</p><p>Revenue estimates on bids are not money already earned.</p>');
@@ -515,12 +617,10 @@ function d27Finances(){
     '<tr><th scope="row">Loan amount repaid, excluding interest</th><td>'+fmt(r.principal||0)+'</td></tr>'+
     '<tr><th scope="row">Pallet moves requested</th><td>'+num(r.demand||0)+'</td></tr><tr><th scope="row">Pallet moves completed</th><td>'+num(r.handled||0)+'</td></tr></table></details>'+
     '<details><summary>Revenue and profit trend</summary>'+trendChart()+'</details>'+
-    (r.incidents?.length?'<details><summary>Safety incidents · '+r.incidents.length+'</summary>'+incidentSummary(r)+'</details>':''),'','d27-fin-card');
+    (r.incidents?.length?'<details><summary>Safety incidents · '+r.incidents.length+'</summary>'+incidentSummary(r)+'</details>':''),'','d27-fin-card')+d27HistoryTable(c);
   }
  }else if(D27.financeView==='contracts'){
-  const list=c.sites.flatMap(s=>committed(s).map(k=>d27Panel('<h3>'+esc(d26TenderName(k))+'</h3><p>'+esc(s.name)+' · '+esc(monthName(k.start))+' to '+esc(monthName(k.end))+'</p>'+
-   d27Numbers([['Spaces',num(k.spaces)],['Moves / month',num(k.moves)],['Storage / move','£'+k.storage+' / £'+k.handling]]),'','d27-fin-card'))).join('');
-  main=list||d27Panel('<p>No customer contracts.</p>','','d27-empty');
+  main=d27ContractDesk(c);
  }else {
   main=d27Panel('<h3>Company</h3>'+d27Numbers([['Business value',fmt(valuation(c))],['Cash now',cash(c)],['Loan balance',fmt(c.debt||0)]])+
    '<div class="d27-decision-actions">'+d27Button('Borrowing',"d27Upgrade(\'bank\');goFromNav(\'investment\')")+d27Button('Rename business','renameBusiness()',false,'quiet')+

@@ -99,3 +99,42 @@ body[data-d27=office]>header h1{flex:0 0 auto;white-space:nowrap;overflow-wrap:n
 
 /* Keep the restored reputation face visible without bringing back the old KPI bar. */
 body[data-d27]>header #metrics .d39-reputation{min-width:44px;flex:0 0 44px;padding:0;display:grid;place-items:center;font-size:23px;line-height:1}
+
+/* Contract outlook and month-close history */
+.d27-history-card,.d27-contract-card{min-width:0}
+.d27-period{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;margin:4px 0;text-align:center}
+.d27-period .d27-button{margin:0;min-width:44px;font-size:22px;line-height:1;padding:0}
+.d27-period strong{font-size:14px;overflow-wrap:anywhere}
+.d27-fin-scroll{max-width:100%;overflow-x:auto;border:1px solid var(--night-line,#d1e0dc);border-radius:8px}
+.d27-fin-scroll:focus-visible,.d27-month-link:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.d27-fin-history{min-width:560px;color:inherit;font-variant-numeric:tabular-nums}
+.d27-fin-history thead th{text-align:right;color:var(--night-muted,var(--d27-muted));white-space:nowrap}
+.d27-fin-history thead th:first-child{text-align:left}
+.d27-fin-history tbody th{min-width:74px}
+.d27-fin-history :is(td,th){font-size:14px;padding-inline:7px}
+.d27-fin-history th:first-child{position:sticky;left:0;background:var(--night-raised,#fff)}
+.d27-month-link{min-height:44px;text-align:left;white-space:nowrap;color:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;padding:0 4px;font:inherit;cursor:pointer}
+.d27-fin-card .d27-history-note,.d27-bank-note{margin:5px 0 0;font-size:14px}
+.d27-fin-card .d27-negative,.d27-fin-history .d27-negative,.d27-storage-details .d27-negative{color:#ffab9e;font-weight:750}
+.d27-contract-picker{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.d27-contract-picker select{width:min(66%,320px);min-height:44px;max-width:100%;font:inherit;text-overflow:ellipsis}
+.d27-storage-key{display:flex;gap:7px 15px;flex-wrap:wrap;margin:6px 0;color:var(--night-muted,var(--d27-muted));font-size:14px}
+.d27-storage-key span::before{display:inline-block;vertical-align:.02em;content:"";width:.75em;height:.75em;border-radius:2px;margin-right:5px;background:var(--night-teal,#008e77)}
+.d27-storage-key span+span::before{background:var(--night-gold,#b96b14)}
+.d27-storage-chart,.d27-timeline-axis,.d27-timeline-track{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.d27-storage-chart{text-align:center;margin:6px 0}
+.d27-storage-track{display:flex;align-items:end;justify-content:center;gap:2px;height:72px;border-bottom:1px solid var(--night-line,#c9d9d5);background:repeating-linear-gradient(to top,transparent 0 17px,var(--night-line,#e0eae7) 17px 18px)}
+.d27-storage-track b,.d27-storage-track i{width:min(34%,21px);background:var(--night-teal,#008e77);border-radius:2px 2px 0 0}
+.d27-storage-track i{background:var(--night-gold,#b96b14)}
+.d27-storage-point strong,.d27-timeline-axis span{font-size:13px;text-align:center}
+.d27-timeline{padding:0;margin:4px 0 0;list-style:none}
+.d27-timeline-row{padding:6px 0;border-top:1px solid var(--night-line,#d1e0dc)}
+.d27-timeline-row h4{margin:0;overflow-wrap:anywhere}
+.d27-timeline-track{margin:4px 0;background:repeating-linear-gradient(to right,transparent 0 calc(100% / 6 - 1px),var(--night-line,#d1e0dc) calc(100% / 6 - 1px) calc(100% / 6))}
+.d27-timeline-track span{display:block;height:8px;border-radius:4px;background:var(--night-teal,#008e77)}
+.d27-timeline-row details{margin:3px 0}
+.d27-timeline-row details summary{min-height:40px}
+@media(min-width:650px){.d27-storage-track{height:96px}}
+
+.d27-fin-swipe{display:none}
+@media(max-width:600px){.d27-fin-card .d27-fin-swipe{display:block;margin:3px 0 5px}}

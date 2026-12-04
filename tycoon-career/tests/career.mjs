@@ -194,3 +194,54 @@ test('optional default rates are blank until set, private per seat, and only add
  assert.equal(roomRead(r,1).ui.bidDefaults,null);
  assert.deepEqual(roomRead(r,1).bids,{});
 });
+
+test('existing Full Duel rooms keep old results and publish only their own new debt and safety cost breakdowns',()=>{
+ let chosen;
+ for(let seed=1;seed<=80&&!chosen;seed++){
+  const r=roomCreate({host:'host',invite:'invite',seed,now:0});roomJoin(r,'invite','guest');
+  // Representative v46.1 save: no month-end debt field, and a flat safety cost.
+  r.game.month=r.game.world.month=2;
+  const prior={month:1,profit:-900,incidents:[{kind:'Safety',cost:1500,netMissed:10}]};
+  const c=r.game.companies[0],s=c.sites[0];c.history.push(prior);c.last=prior;
+  Object.assign(s,{staff:4,shiftStaff:[4,0,0],mheTrucks:4,racks:8});
+  s.contracts=[{id:'legacy-work',name:'Existing customer',start:1,end:5,spaces:2000,moves:10000,storage:16,handling:5,spot:true}];
+  const resumed=JSON.parse(JSON.stringify(r));
+  roomAction(resumed,0,{month:2,revision:resumed.rev[0],action:{type:'starter'}});
+  assert.equal(roomLock(resumed,0,2).month,2);
+  assert.equal(roomLock(resumed,1,2).month,3);
+  const mine=roomRead(resumed,0);
+  const incident=mine.ui.player.last.incidents.find(i=>i.kind==='Safety');
+  if(incident&&incident.netMissed>0&&incident.recovered===0)chosen={resumed,mine,incident,prior};
+ }
+ assert.ok(chosen,'Expected a deterministic fixture with lost moves');
+ const {resumed,mine,incident,prior}=chosen, settled=mine.ui.player.last;
+ assert.deepEqual(mine.ui.player.history[0],prior);
+ assert.equal(mine.ui.player.history[0].debt,undefined);
+ assert.equal(settled.month,2);
+ assert.equal(settled.debt,mine.ui.player.debt);
+ assert.ok(settled.debt>0&&settled.debt<25000);
+ assert.ok(incident.responseCost>0);
+ assert.ok(Math.abs(incident.responseCost*4-(incident.lostHandlingRevenue+incident.missedMoveCharge))<15);
+ assert.equal(settled.incidentCost,incident.responseCost);
+ const other=roomRead(resumed,1);
+ assert.equal(other.ui.player.last.debt,0);
+ assert.doesNotMatch(JSON.stringify(other),/legacy-work|Existing customer/);
+ assert.equal(roomLock(resumed,1,2).month,3);
+ assert.equal(roomRead(resumed,0).ui.player.history.length,2);
+});
+
+test('year-end rival dividends are included in Full Duel closing cash, not trading profit',()=>{
+ const r=roomCreate({host:'host',invite:'invite',seed:53,now:0});roomJoin(r,'invite','guest');
+ r.game.month=r.game.world.month=12;
+ const rival=r.game.world.rivals[0];
+ rival.cash=1000000;rival.sites[0].racks=9;rival.sites[0].staff=10;
+ rival.sites[0].contracts=[{id:'dividend-fixture',name:'Rival fixture',start:1,end:18,spaces:2000,moves:10000,storage:100,handling:20}];
+ r.game.companies[0].shares[rival.name]=10;
+ roomLock(r,0,12);roomLock(r,1,12);
+ const mine=roomRead(r,0),other=roomRead(r,1);
+ assert.ok(mine.news.some(n=>n.includes('Dividend from')));
+ assert.ok(mine.ui.player.last.closingCash>mine.ui.player.last.cash);
+ assert.equal(mine.ui.player.last.closingCash,mine.ui.player.cash);
+ assert.equal(mine.ui.player.history.at(-1).closingCash,mine.ui.player.cash);
+ assert.equal(other.ui.player.last.closingCash,other.ui.player.last.cash);
+});

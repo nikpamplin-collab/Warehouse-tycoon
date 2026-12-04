@@ -1,10 +1,27 @@
 /* DOTv26: early working capital, project-only mortgages, and physical capacity. */
-const D26=Object.freeze({starter:75000,starterUntil:12,mortgageShare:.775,mortgageMonths:300,profitMonths:7,reserveMonths:1.5});
+const D26=Object.freeze({starter:75000,starterUntil:12,starterUnlockMonths:3,mortgageShare:.775,mortgageMonths:300,profitMonths:7,reserveMonths:1.5});
 const d26FreePlay=()=>!state.challenge;
-function d26StarterAvailable(c){
- return d26FreePlay()&&state.month<=D26.starterUntil&&!state.finished&&c===state.player
-  ? Math.min(d43Debt(c).businessRoom,Math.max(0,(c.history.length>=3?D26.starter:V18.drawStep)-(c.starterBorrowed||0))) : 0;
+function d26StarterOffer(c){
+ const used=c.starterBorrowed||0, completed=c.history.length, unlock=D26.starterUnlockMonths;
+ const allDrawsUnlocked=completed>=unlock;
+ const unlocked=allDrawsUnlocked?D26.starter:V18.drawStep;
+ const allowanceLeft=Math.max(0,unlocked-used), room=d43Debt(c).businessRoom;
+ const blocker=!d26FreePlay()?'mode':state.finished||c!==state.player?'closed':state.month>D26.starterUntil?'expired':
+  !allowanceLeft?(allDrawsUnlocked?'used':'trading'):!room?'debt':null;
+ const available=blocker?0:Math.min(room,allowanceLeft);
+ let explanation;
+ if(blocker==='mode')explanation='The starter loan is only available in Free Play.';
+ else if(blocker==='closed')explanation='No active player business.';
+ else if(blocker==='expired')explanation='The starter loan closed at the end of month 12.';
+ else if(blocker==='used')explanation=`You’ve drawn the full ${fmt(D26.starter)}. Repaying it doesn’t reset this allowance.`;
+ else if(blocker==='trading')explanation=`Starter draw used. Two more draws of up to ${fmt(V18.drawStep)} unlock after ${unlock} completed months (${completed} of ${unlock} so far).`;
+ else if(blocker==='debt')explanation='No room under your current debt limit.';
+ else if(room<allowanceLeft)explanation=`Your debt limit leaves ${fmt(room)} of your ${fmt(allowanceLeft)} unlocked allowance available.`;
+ else if(!allDrawsUnlocked)explanation=`First draw available. Two more draws of up to ${fmt(V18.drawStep)} unlock after ${unlock} completed months.`;
+ else explanation=`${fmt(used)} drawn of the ${fmt(D26.starter)} allowance. Draw up to ${fmt(V18.drawStep)} at a time until the end of month ${D26.starterUntil}.`;
+ return {available,used,unlocked,allowanceLeft,room,blocker,explanation};
 }
+function d26StarterAvailable(c){return d26StarterOffer(c).available;}
 function d26Loan(c,n,months,purpose){
  const l={balance:n,rate:V18.loanRate,payment:loanRound(monthlyPayment(n,V18.loanRate,months)),months,purpose};
  syncV18Loans(c).push(l);

@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {boot,compile,setup} from './runtime.mjs';
+const game=compile(fileURLToPath(new URL('..',import.meta.url)));
+const obj=(g,s)=>JSON.parse(g.run('JSON.stringify('+s+')'));
+test('site forecast follows contract start/end, completion, and expiry without mutating the save',()=>{
+ const g=boot(game);setup(g);
+ g.run(`state.month=10;const s=state.player.sites[0];s.racks=0;
+ s.contracts=[{name:"Won storage",start:10,end:11,spaces:350},{name:"Future storage",start:14,end:18,spaces:550}];
+ s.projects=[{type:"Racking",remaining:1},{type:"Expansion",remaining:3}];
+ s.automationAssets=[{section:0,commissioned:2,expires:12}];
+ const before=JSON.stringify(s);const first=d27StorageSeries(s,10,6,10), later=d27StorageSeries(s,16,6,10);`);
+ assert.deepEqual(obj(g,'first').map(x=>[x.booked,x.capacity]),[[350,325],[350,650],[0,500],[0,750],[550,750],[550,750]]);
+ assert.deepEqual(obj(g,'later').map(x=>x.booked),[550,550,550,0,0,0]);
+ assert.equal(g.run('before===JSON.stringify(s)'),true);
+ const html=g.run('d27ContractDesk(state.player)');
+ assert.match(html,/Contract timeline/);
+ assert.match(html,/Over capacity in October 2026: 25 spaces short/);
+ assert.match(html,/Forecast storage/);
+ assert.match(html,/Monthly pallet spaces/);
+});
+test('month history reconciles revenue and profit, uses only saved closing debt, and groups older months',()=>{
+ const g=boot(game);setup(g);
+ g.run(`state.player.history=Array.from({length:9},(_,i)=>({month:i+1,storage:1000,handling:2000,profit:-500,cash:12000,corporationTax:100,rent:3500,...(i>3?{debt:3000}:{})}));`);
+ const html=g.run('d27HistoryTable(state.player)');
+ assert.equal((html.match(/scope="row"/g)||[]).length,6);
+ assert.match(html,/September 2026.*£3,000<\/td><td>£3,500<\/td><td class="d27-negative">−£500<\/td><td>£12,000<\/td><td>£3,000/);
+ g.run('D27.financePage=1');
+ const older=g.run('d27HistoryTable(state.player)');
+ assert.equal((older.match(/scope="row"/g)||[]).length,3);
+ assert.match(older,/Older months did not record closing debt/);
+ assert.match(older,/<td>—<\/td>/);
+});

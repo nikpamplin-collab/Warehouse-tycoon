@@ -237,6 +237,8 @@ function advance(root){
    const cursor=state.tenders.length;bankruptcy(c);emergency.push(...state.tenders.slice(cursor));
   }
  }
+ // Player trading records are created before rival dividends; capture final cash for the history view.
+ for(const c of actors)if(c.last?.month===m)c.last.closingCash=c.cash;
  const marketNotes=state.events.slice();
  // Fleet, new sites and project due dates use the solo month boundary.
  state.month++;
