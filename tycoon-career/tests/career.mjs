@@ -245,3 +245,18 @@ test('year-end rival dividends are included in Full Duel closing cash, not tradi
  assert.equal(mine.ui.player.history.at(-1).closingCash,mine.ui.player.cash);
  assert.equal(other.ui.player.last.closingCash,other.ui.player.last.cash);
 });
+
+test('Full Duel only charges bookings active in each settlement month',()=>{
+ const r=roomCreate({host:'host',invite:'invite',seed:53,now:0});roomJoin(r,'invite','guest');
+ r.game.month=r.game.world.month=12;
+ const c=r.game.companies[0],s=c.sites[0];
+ s.racks=8;
+ const deal=(id,spaces,start,end)=>({id,name:id,start,end,spaces,moves:0,storage:12,handling:0,spot:true});
+ s.contracts=[deal('ending',2000,1,12),deal('replacement',2000,13,16),deal('extra',350,13,13)];
+ c.history.push({month:11,overflowCost:14000});
+ roomLock(r,0,12);roomLock(r,1,12);
+ assert.equal(roomRead(r,0).ui.player.last.overflowCost,0);
+ assert.equal(roomRead(r,0).ui.player.history.find(x=>x.month===11).overflowCost,14000);
+ roomLock(r,0,13);roomLock(r,1,13);
+ assert.equal(roomRead(r,0).ui.player.last.overflowCost,800);
+});

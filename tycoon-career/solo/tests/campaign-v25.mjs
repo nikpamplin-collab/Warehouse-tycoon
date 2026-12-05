@@ -4,7 +4,9 @@ import {compile,boot,setup,planHandling} from './runtime.mjs';
 const code=compile(new URL('..',import.meta.url).pathname);
 function challenge(kind,seed=21){const g=boot(code,seed);g.el('d25-mode').value=kind;setup(g);return g;}
 test('three scenarios have unique, attainable targets under existing trading rules',()=>{
- const cash=challenge('cash',11),idle=challenge('cash',11);
+ // Use a market where inherited staffing alone really misses the cash target,
+ // rather than relying on a charge for non-overlapping contracts.
+ const cash=challenge('cash',31),idle=challenge('cash',31);
  cash.run(`for(let i=1;i<=8&&!state.finished;i++){const s=selectedSite();s.stockController=true;if(i===4){s.staffPlan={count:3,shifts:[3,0,0],effective:5};s.mhePlan={count:3,effective:5};}nextMonth(true);}`);
  idle.run('for(let i=1;i<=8&&!state.finished;i++)nextMonth(true)');
  assert.equal(cash.run('state.challenge.result.won'),true);
