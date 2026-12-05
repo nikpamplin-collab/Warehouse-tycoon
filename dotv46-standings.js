@@ -177,7 +177,7 @@ async function d46StandingsChange(button,action){
   save();
   let durable=false;
   try{
-   const saved=JSON.parse(localStorage.getItem(key));
+   const raw=localStorage.getItem(key),saved=JSON.parse(typeof wtSaveDecode==='function'?wtSaveDecode(raw):raw);
    durable=saved?.standingsLive?.secret===secret&&saved.standingsLive.joinPending===true;
   }catch{}
   if(!durable){

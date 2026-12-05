@@ -16,7 +16,7 @@ ul{list-style:none;padding:0}li{border:1px solid #53627a;border-radius:.6rem;mar
 <p>This page only reads saves stored by this Safari profile. It won’t open the game, change a save or upload anything. Keep your game tab open.</p>
 <button type="button" id="check">Check this browser</button>
 <p role="status" id="status"></p><ul id="saves"></ul>
-</main><script>
+</main><script src="lz-string-1.5.0.min.js"></script><script src="save-encoding.js"></script><script>
 'use strict';
 const ordered=['dotv44','dotv43','dotv42','dotv40','dotv39','dotv38','dotv37','dotv36','dotv35','dotv34','dotv33','dotv32','dotv31','dotv30','dotv29','dotv28','dotv27','dotv26','dotv25','v11','v10','v7'];
 const keys=ordered.flatMap(v=>['warehouse_tycoon_'+v,'warehouse_tycoon_'+v+'_backup']).concat(['warehouse_tycoon_v11_pre_dotv17','warehouse_tycoon_v11_pre_dotv20']);
@@ -24,9 +24,8 @@ function readSoloCopies(storage){
  const seen=new Set(),copies=[];let errors=0,unreadable=0;
  for(const key of keys){
   let raw;try{raw=storage.getItem(key);}catch{errors++;continue;}
-  if(!raw||seen.has(raw))continue;
-  let s;try{s=JSON.parse(raw);}catch{unreadable++;continue;}
-  if(!s||!Number.isSafeInteger(s.month)||s.month<1||!s.player||!Array.isArray(s.player.sites)||!s.player.sites.length||!Array.isArray(s.rivals)){unreadable++;continue;}
+  let s;try{raw=wtSaveDecode(raw);if(!raw||seen.has(raw))continue;s=JSON.parse(raw);}catch{unreadable++;continue;}
+  if(!s||!Number.isSafeInteger(s.month)||s.month<1||!s.player||!Array.isArray(s.player.sites)||!s.player.sites.length||!Array.isArray(s.rivals)||!Array.isArray(s.tenders)||!s.bids||typeof s.bids!=='object'||![s.player,...s.rivals].every(c=>Array.isArray(c?.sites)&&c.sites.every(w=>w&&typeof w.id==='string'&&Array.isArray(w.contracts)&&Array.isArray(w.projects)))){unreadable++;continue;}
   if(!s.setupDone&&s.month===1)continue;
   seen.add(raw);copies.push({key,raw,month:s.month,name:typeof s.player.name==='string'?s.player.name:'Warehouse business'});
  }

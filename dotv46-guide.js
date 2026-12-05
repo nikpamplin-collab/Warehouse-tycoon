@@ -34,7 +34,7 @@ function d46GuideInit(){
  const tools=document.createElement('nav');
  tools.id='d46-game-tools';
  tools.setAttribute('aria-label','Game controls');
- tools.innerHTML='<button type="button" id="d46-guide-start">Tutorial</button><button type="button" id="d46-reset">Reset</button>';
+ tools.innerHTML='<button type="button" id="d46-guide-start">Tutorial</button><button type="button" id="d46-save-copy">Download save</button><button type="button" id="d46-reset">Reset</button>';
  const view=document.getElementById('view');
  if(!view)return;
  view.before(tools);
@@ -45,6 +45,7 @@ function d46GuideInit(){
  // Keep the controls within main so the existing Duel lobby hides them.
  root.prepend(coach);
  document.getElementById('d46-guide-start').onclick=e=>d46GuideStart(e.currentTarget);
+ document.getElementById('d46-save-copy').onclick=()=>d35DownloadSave();
  document.getElementById('d46-reset').onclick=e=>{
   d46GuideEnd(false);
   // Always use the current mode's own confirmation. Duel overrides this function.

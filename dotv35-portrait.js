@@ -1,27 +1,83 @@
-/* Portrait views and save recovery; no changes to simulation inputs. */
-const D35={page:0,shortlist:new Set(),month:null,scroll:new Map(),saveError:false};
+/* Portrait views and Solo save recovery. */
+const D35={page:0,shortlist:new Set(),month:null,scroll:new Map(),saveError:false,readError:false,baseline:null,booting:true};
 function d35ValidSave(s){
  return !!s&&Number.isSafeInteger(s.month)&&s.month>=1&&s.player&&Array.isArray(s.player.sites)&&s.player.sites.length>0&&
   Array.isArray(s.rivals)&&[s.player,...s.rivals].every(c=>Array.isArray(c?.sites)&&c.sites.every(w=>w&&typeof w.id==='string'&&Array.isArray(w.contracts)&&Array.isArray(w.projects)))&&
   Array.isArray(s.tenders)&&s.bids&&typeof s.bids==='object';
 }
+function d35ParseSave(raw){
+ try{const parsed=JSON.parse(wtSaveDecode(raw));return d35ValidSave(parsed)?parsed:null;}catch{return null;}
+}
+function d35SameCareer(a,b){return !!(a?.setupDone&&b?.setupDone&&Number.isFinite(a.seed)&&a.seed===b.seed);}
 function d35ReadSave(keys){
+ let first=null;
  for(const k of keys){
-  try{const parsed=JSON.parse(localStorage.getItem(k));if(d35ValidSave(parsed))return parsed;}catch(_){}
+  let raw;
+  try{raw=localStorage.getItem(k)??null;}catch{D35.readError=true;continue;}
+  if(k===key)D35.baseline=raw;
+  const parsed=d35ParseSave(raw);
+  if(parsed&&(!first||(d35SameCareer(first,parsed)&&parsed.month>first.month))){first=parsed;D35.loaded=raw;}
  }
- return null;
+ return first;
+}
+function d35ArchiveLegacy(){
+ if(D35.readError||!D35.baseline||D35.baseline.length>65536||wtSavePacked(D35.baseline)||!d35ParseSave(D35.baseline)?.setupDone)return;
+ // Keep the historical rollback slots for small legacy saves only; do not copy large careers twice.
+ for(const suffix of ['_pre_dotv17','_pre_dotv20']){
+  const slot=priorLiveKey+suffix;
+  try{if(localStorage.getItem(key)===D35.baseline&&!localStorage.getItem(slot))localStorage.setItem(slot,D35.baseline);}catch{}
+ }
+}
+function d35Quota(e){return e?.name==='QuotaExceededError'||e?.name==='NS_ERROR_DOM_QUOTA_REACHED';}
+function d35Write(keyName,value){
+ localStorage.setItem(keyName,value);
+ if(localStorage.getItem(keyName)!==value)throw Error('Saved copy could not be confirmed');
 }
 function d35Save(){
+ if(D35.booting||!state.setupDone&&!D35.resetting)return false;
+ const warning=typeof document!=='undefined'?document.getElementById('d35-save-error'):null;
  try{
-  const last=localStorage.getItem(key), payload=JSON.stringify(state);
-  if(payload!==last){
-   localStorage.setItem(key,payload);
-   try{if(last&&d35ValidSave(JSON.parse(last)))localStorage.setItem(key+'_backup',last);}catch(_){}
+  if(D35.readError)throw Error('Original saves could not be read');
+  const last=localStorage.getItem(key)??null;
+  if(last!==D35.baseline)throw Error('Saved copy changed outside this tab');
+  const primary=d35ParseSave(last), backup=d35ParseSave(localStorage.getItem(key+'_backup'));
+  if(d35SameCareer(state,primary)&&primary.month>state.month||
+     d35SameCareer(state,backup)&&backup.month>state.month)throw Error('A later copy of this career already exists');
+  const full=JSON.stringify(state);
+  let written=wtSavePacked(last)?wtSaveEncode(full):full;
+  if(written!==last){
+   try{d35Write(key,written);}catch(e){
+    if(!d35Quota(e))throw e;
+    written=wtSaveEncode(full);
+    try{d35Write(key,written);}catch(err){
+     if(!d35Quota(err)||!backup)throw err;
+     // Free room without dropping the previous snapshot or changing a single field.
+     const oldBackup=localStorage.getItem(key+'_backup'),packed=wtSaveEncode(oldBackup);
+     if(packed.length>=oldBackup.length)throw err;
+     d35Write(key+'_backup',packed);
+     d35Write(key,written);
+    }
+   }
+   D35.baseline=written;
+   const prior=primary?.setupDone?last:D35.loaded, priorState=d35ParseSave(prior);
+   if(priorState?.setupDone&&(!backup||!d35SameCareer(priorState,backup)||priorState.month>=backup.month)){
+    const slot=key+'_backup';
+    try{
+     d35Write(slot,wtSavePacked(written)?wtSaveEncode(prior):prior);
+    }catch(e){if(d35Quota(e))try{d35Write(slot,wtSaveEncode(prior));}catch{}}
+   }
   }
   D35.saveError=false;
  }catch(_){D35.saveError=true;}
- const warning=typeof document!=='undefined'?document.getElementById('d35-save-error'):null;
  if(warning)warning.hidden=!D35.saveError;
+ return !D35.saveError;
+}
+function d35DownloadSave(){
+ if(!state.setupDone)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));
+ const link=document.createElement('a');
+ link.href=url;link.download='warehouse-tycoon-month-'+state.month+'.json';document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 function d35ViewSwitch(destination){
  if(destination!==tab)D35.scroll.set(tab,window.scrollY||0);
