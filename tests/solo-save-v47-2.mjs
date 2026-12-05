@@ -100,3 +100,17 @@ test('confirmed June 2031 restore keeps April 2027 and leaves the recovery copy 
  assert.equal(boot(app,91,store).run('state.month'),66);
  assert.throws(()=>vm.runInContext('restoreSoloCopy(storage,later,expected)',ctx),/changed/);
 });
+
+test('restore also works when the old primary is damaged and leaves plain JSON for older game tabs',()=>{
+ const source=fs.readFileSync(new URL('save-recovery.html',folder),'utf8').match(/<script>([\s\S]+)<\/script>/)[1];
+ const ctx=vm.createContext({document:{getElementById:()=>({addEventListener(){}})}});
+ vm.runInContext(fs.readFileSync(new URL('lz-string-1.5.0.min.js',folder),'utf8')+'\n'+fs.readFileSync(new URL('save-encoding.js',folder),'utf8')+'\n'+source,ctx);
+ const g=campaign(), latest=JSON.stringify({...JSON.parse(g.store.get(key)),month:66}), broken='WT-LZ1:!';
+ const store=new Map([[key,broken],['warehouse_tycoon_dotv43',latest]]);
+ ctx.storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+ vm.runInContext('var copy=readSoloCopies(storage).copies[0]; restoreSoloCopy(storage,copy,storage.getItem(primaryKey));',ctx);
+ assert.equal(store.get(key),latest);
+ assert.equal(store.get('warehouse_tycoon_pre_restore'),broken);
+ assert.equal(store.get('warehouse_tycoon_dotv43'),latest);
+ assert.equal(boot(app,91,store).run('state.month'),66);
+});

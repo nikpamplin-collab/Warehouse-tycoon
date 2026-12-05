@@ -16,8 +16,7 @@ ul{list-style:none;padding:0}li{border:1px solid #53627a;border-radius:.6rem;mar
 <p>Checking and downloading don’t change your saves. Restoring needs a separate confirmation. Nothing is uploaded.</p>
 <button type="button" id="check">Check this browser</button>
 <p role="status" id="status"></p><ul id="saves"></ul>
-<dialog id="review"><h2>Confirm Solo restore</h2><p id="restore-detail"></p><button type="button" id="confirm">Restore this copy</button> <button type="button" id="cancel">Cancel</button></dialog>
-<p><a id="open-game" hidden href="./">Open Solo</a></p>
+<dialog id="review"><h2>Confirm Solo restore</h2><p id="restore-detail"></p><button type="button" id="confirm">Restore this copy</button> <button type="button" id="cancel">Cancel</button><p role="status" id="restore-result"></p><p><a id="open-game" hidden href="./index.html?resume=4712" style="color:#efc46b;font-weight:bold">Open Solo</a></p></dialog>
 </main><script src="lz-string-1.5.0.min.js"></script><script src="save-encoding.js"></script><script>
 'use strict';
 const ordered=['dotv44','dotv43','dotv42','dotv40','dotv39','dotv38','dotv37','dotv36','dotv35','dotv34','dotv33','dotv32','dotv31','dotv30','dotv29','dotv28','dotv27','dotv26','dotv25','v11','v10','v7'];
@@ -44,8 +43,7 @@ function restoreSoloCopy(storage,copy,expected){
  if(!candidate)throw Error('That copy is no longer in this Safari profile. Keep your downloaded file.');
  if(Number.isFinite(candidate.seed)&&check.copies.some(c=>c.seed===candidate.seed&&c.month>candidate.month))
   throw Error('There is a later copy of this career. Review that one instead.');
- if(wtSaveDecode(current)===candidate.raw)return;
- const payload=wtSaveEncode(candidate.raw);
+ if(current===candidate.raw)return;
  if(current){
   const previous=wtSaveEncode(current);
   const slots=restoreKeys.map(k=>({k,raw:storage.getItem(k)}));
@@ -53,23 +51,28 @@ function restoreSoloCopy(storage,copy,expected){
   if(!slot)throw Error('Restore backup slots are full. This page won’t replace an earlier backup.');
   // Do not overwrite the primary unless its old bytes can be recovered.
   if(slot.raw!==previous)storage.setItem(slot.k,previous);
-  if(wtSaveDecode(storage.getItem(slot.k))!==wtSaveDecode(current))throw Error('The previous save could not be backed up. No restore was attempted.');
+  if(storage.getItem(slot.k)!==previous)throw Error('The previous save could not be backed up. No restore was attempted.');
  }
- storage.setItem(primaryKey,payload);
+ // A plain save is readable even if Safari opens an older cached game shell.
+ try{storage.setItem(primaryKey,candidate.raw);}
+ catch(e){if(e.name!=='QuotaExceededError'&&e.name!=='NS_ERROR_DOM_QUOTA_REACHED')throw e;storage.setItem(primaryKey,wtSaveEncode(candidate.raw));}
  if(wtSaveDecode(storage.getItem(primaryKey))!==candidate.raw)throw Error('Safari did not confirm the restored save. Keep your downloads and check again.');
 }
 const niceDate=month=>new Date(2026,month-1,1).toLocaleString('en-GB',{month:'long',year:'numeric'});
 function reviewRestore(copy){
- const review=document.getElementById('review'),status=document.getElementById('status');
- let expected;try{expected=window.localStorage.getItem(primaryKey);}catch{status.textContent='Safari did not allow a restore check.';return;}
+ const review=document.getElementById('review'),status=document.getElementById('restore-result'),open=document.getElementById('open-game'),confirm=document.getElementById('confirm'),cancel=document.getElementById('cancel');
+ status.textContent='';open.hidden=true;confirm.hidden=false;cancel.textContent='Cancel';
+ let expected;try{expected=window.localStorage.getItem(primaryKey);}catch{status.textContent='Safari did not allow a restore check.';confirm.hidden=true;review.showModal();return;}
  let old;try{old=JSON.parse(wtSaveDecode(expected));}catch{}
  const other=old?.setupDone&&Number.isFinite(old.seed)&&old.seed!==copy.seed?' This copy is from a different career than the current save. Check the warehouse names before restoring.':'';
  document.getElementById('restore-detail').textContent=copy.name+' · '+niceDate(copy.month)+' · '+copy.sites.join(', ')+'. This makes the selected copy the active Solo save. Your current saved copy is kept separately. Do not advance the old game tab.'+other;
  document.getElementById('cancel').onclick=()=>review.close();
  document.getElementById('confirm').onclick=()=>{
-  review.close();
-  try{restoreSoloCopy(window.localStorage,copy,expected);status.textContent='Restored '+copy.name+' · '+niceDate(copy.month)+'. Open Solo below and check the date before playing.';document.getElementById('open-game').hidden=false;}
-  catch(e){status.textContent=(e.name==='QuotaExceededError'?'Safari did not have space to confirm the restore. Keep your downloads.':e.message);}
+  try{
+   restoreSoloCopy(window.localStorage,copy,expected);
+   status.textContent='Active save verified: '+copy.name+' · '+niceDate(copy.month)+'.';
+   open.hidden=false;confirm.hidden=true;cancel.textContent='Close';open.focus();
+  }catch(e){status.textContent=(e.name==='QuotaExceededError'?'Safari did not have space to confirm the restore. Keep your downloads.':e.message);}
  };
  review.showModal();
 }
@@ -86,7 +89,7 @@ document.getElementById('check').addEventListener('click',()=>{
   (errors?' Safari did not let this page read all save slots.':'')+(unreadable?' Some stored data could not be read as a game save.':'');
  for(const copy of copies){
   const li=document.createElement('li'), name=document.createElement('strong'), date=document.createElement('p'), button=document.createElement('button'), restore=document.createElement('button');
-  name.textContent=copy.name;date.textContent=niceDate(copy.month)+(restoreKeys.includes(copy.key)?' · Before restore':copy.key.endsWith('_backup')?' · Backup copy':' · Saved copy')+' · '+copy.sites.join(', ');
+  name.textContent=copy.name;date.textContent=niceDate(copy.month)+(restoreKeys.includes(copy.key)?' · Before restore':copy.key===primaryKey?' · Active Solo save':copy.key.endsWith('_backup')?' · Backup copy':' · Other saved copy')+' · '+copy.sites.join(', ');
   button.textContent='Download save';button.type='button';button.addEventListener('click',()=>downloadCopy(copy));restore.type='button';restore.textContent='Review restore';restore.addEventListener('click',()=>reviewRestore(copy));li.append(name,date,button,restore);list.append(li);
  }
 });
