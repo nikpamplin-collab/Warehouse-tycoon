@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warehouse Tycoon | Save recovery</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101722;color:#f3f6fa}
+main{max-width:42rem;margin:2rem auto;padding:1rem}h1{margin-bottom:.4rem}p{line-height:1.5}
+button{font:inherit;font-weight:bold;min-height:44px;padding:.55rem .85rem;background:#efc46b;color:#17130c;border:0;border-radius:.45rem;cursor:pointer}
+ul{list-style:none;padding:0}li{border:1px solid #53627a;border-radius:.6rem;margin:.65rem 0;padding:.9rem}li p{margin:.35rem 0 .65rem}
+</style>
+</head>
+<body><main>
+<h1>Check Solo saves</h1>
+<p>This page only reads saves stored by this Safari profile. It won’t open the game, change a save or upload anything. Keep your game tab open.</p>
+<button type="button" id="check">Check this browser</button>
+<p role="status" id="status"></p><ul id="saves"></ul>
+</main><script>
+'use strict';
+const ordered=['dotv44','dotv43','dotv42','dotv40','dotv39','dotv38','dotv37','dotv36','dotv35','dotv34','dotv33','dotv32','dotv31','dotv30','dotv29','dotv28','dotv27','dotv26','dotv25','v11','v10','v7'];
+const keys=ordered.flatMap(v=>['warehouse_tycoon_'+v,'warehouse_tycoon_'+v+'_backup']).concat(['warehouse_tycoon_v11_pre_dotv17','warehouse_tycoon_v11_pre_dotv20']);
+function readSoloCopies(storage){
+ const seen=new Set(),copies=[];let errors=0,unreadable=0;
+ for(const key of keys){
+  let raw;try{raw=storage.getItem(key);}catch{errors++;continue;}
+  if(!raw||seen.has(raw))continue;
+  let s;try{s=JSON.parse(raw);}catch{unreadable++;continue;}
+  if(!s||!Number.isSafeInteger(s.month)||s.month<1||!s.player||!Array.isArray(s.player.sites)||!s.player.sites.length||!Array.isArray(s.rivals)){unreadable++;continue;}
+  if(!s.setupDone&&s.month===1)continue;
+  seen.add(raw);copies.push({key,raw,month:s.month,name:typeof s.player.name==='string'?s.player.name:'Warehouse business'});
+ }
+ return {copies:copies.sort((a,b)=>b.month-a.month),errors,unreadable};
+}
+function downloadCopy(copy){
+ const url=URL.createObjectURL(new Blob([copy.raw],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='warehouse-tycoon-month-'+copy.month+'.json';document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+document.getElementById('check').addEventListener('click',()=>{
+ const list=document.getElementById('saves'),status=document.getElementById('status');list.replaceChildren();
+ let result;try{result=readSoloCopies(window.localStorage);}catch{result={copies:[],errors:1,unreadable:0};}
+ const {copies,errors,unreadable}=result;
+ status.textContent=(copies.length?copies.length+' saved '+(copies.length===1?'copy found.':'copies found.'):'No playable saves found in this Safari profile.')+
+  (errors?' Safari did not let this page read all save slots.':'')+(unreadable?' Some stored data could not be read as a game save.':'');
+ for(const copy of copies){
+  const li=document.createElement('li'), name=document.createElement('strong'), date=document.createElement('p'), button=document.createElement('button');
+  name.textContent=copy.name;date.textContent=new Date(2026,copy.month-1,1).toLocaleString('en-GB',{month:'long',year:'numeric'})+(copy.key.endsWith('_backup')?' · Backup copy':' · Saved copy');
+  button.textContent='Download save';button.type='button';button.addEventListener('click',()=>downloadCopy(copy));li.append(name,date,button);list.append(li);
+ }
+});
+</script></body></html>
