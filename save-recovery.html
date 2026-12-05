@@ -16,21 +16,41 @@ ul{list-style:none;padding:0}li{border:1px solid #53627a;border-radius:.6rem;mar
 <p>Checking and downloading don’t change your saves. Restoring needs a separate confirmation. Nothing is uploaded.</p>
 <button type="button" id="check">Check this browser</button>
 <p role="status" id="status"></p><ul id="saves"></ul>
+<h2>Use a downloaded save</h2>
+<p>Choose a Warehouse Tycoon save you downloaded yourself from this game and check the business and date. The file stays on this device.</p>
+<label for="save-file">Choose save file</label> <input id="save-file" type="file" accept=".json,application/json">
+<p role="status" id="file-status"></p>
 <dialog id="review"><h2>Confirm Solo restore</h2><p id="restore-detail"></p><button type="button" id="confirm">Restore this copy</button> <button type="button" id="cancel">Cancel</button><p role="status" id="restore-result"></p><p><a id="open-game" hidden href="./index.html?resume=4712" style="color:#efc46b;font-weight:bold">Open Solo</a></p></dialog>
 </main><script src="lz-string-1.5.0.min.js"></script><script src="save-encoding.js"></script><script>
 'use strict';
 const ordered=['dotv44','dotv43','dotv42','dotv40','dotv39','dotv38','dotv37','dotv36','dotv35','dotv34','dotv33','dotv32','dotv31','dotv30','dotv29','dotv28','dotv27','dotv26','dotv25','v11','v10','v7'];
 const primaryKey='warehouse_tycoon_dotv44',restoreKeys=['warehouse_tycoon_pre_restore','warehouse_tycoon_pre_restore_2','warehouse_tycoon_pre_restore_3'];
 const keys=ordered.flatMap(v=>['warehouse_tycoon_'+v,'warehouse_tycoon_'+v+'_backup']).concat(['warehouse_tycoon_v11_pre_dotv17','warehouse_tycoon_v11_pre_dotv20'],restoreKeys);
+function describeCopy(raw,key){
+ const s=JSON.parse(raw);
+ if(!s||!Number.isSafeInteger(s.month)||s.month<1||!s.player||!Array.isArray(s.player.sites)||!s.player.sites.length||!Array.isArray(s.rivals)||!Array.isArray(s.tenders)||!s.bids||typeof s.bids!=='object'||![s.player,...s.rivals].every(c=>Array.isArray(c?.sites)&&c.sites.every(w=>w&&typeof w.id==='string'&&Array.isArray(w.contracts)&&Array.isArray(w.projects))))throw Error('This file is not a readable Solo save.');
+ return {key,raw,month:s.month,seed:s.seed,name:typeof s.player.name==='string'?s.player.name:'Warehouse business',
+  sites:s.player.sites.map(w=>typeof w.name==='string'?w.name:'Warehouse').slice(0,5),setupDone:!!s.setupDone};
+}
+function fileCopy(raw){
+ // Match the game’s plain JSON export. Reject active-looking content in external files.
+ const clean=JSON.parse(raw,(key,value)=>{
+  if(['__proto__','prototype','constructor'].includes(key)||/[<>"'\x60]/.test(key)||
+    typeof value==='string'&&(/<|javascript:|data:text\/html/i.test(value)||
+    /(?:^id$|Id$)/.test(key)&&!/^[a-z0-9_.:-]+$/i.test(value)))throw Error('This file contains unsupported data. Use your own unedited game download.');
+  return value;
+ });
+ const copy=describeCopy(JSON.stringify(clean),null);
+ if(!copy.setupDone||!Number.isFinite(copy.seed)||clean.duel||clean.duelMode)throw Error('Choose a downloaded save from a Solo career.');
+ return copy;
+}
 function readSoloCopies(storage){
  const seen=new Set(),copies=[];let errors=0,unreadable=0;
  for(const key of keys){
   let raw;try{raw=storage.getItem(key);}catch{errors++;continue;}
-  let s;try{raw=wtSaveDecode(raw);if(!raw||seen.has(raw))continue;s=JSON.parse(raw);}catch{unreadable++;continue;}
-  if(!s||!Number.isSafeInteger(s.month)||s.month<1||!s.player||!Array.isArray(s.player.sites)||!s.player.sites.length||!Array.isArray(s.rivals)||!Array.isArray(s.tenders)||!s.bids||typeof s.bids!=='object'||![s.player,...s.rivals].every(c=>Array.isArray(c?.sites)&&c.sites.every(w=>w&&typeof w.id==='string'&&Array.isArray(w.contracts)&&Array.isArray(w.projects)))){unreadable++;continue;}
-  if(!s.setupDone&&s.month===1)continue;
-  seen.add(raw);copies.push({key,raw,month:s.month,seed:s.seed,name:typeof s.player.name==='string'?s.player.name:'Warehouse business',
-    sites:s.player.sites.map(w=>typeof w.name==='string'?w.name:'Warehouse').slice(0,5)});
+  let copy;try{raw=wtSaveDecode(raw);if(!raw||seen.has(raw))continue;copy=describeCopy(raw,key);}catch{unreadable++;continue;}
+  if(!copy.setupDone&&copy.month===1)continue;
+  seen.add(raw);copies.push(copy);
  }
  return {copies:copies.sort((a,b)=>b.month-a.month),errors,unreadable};
 }
@@ -39,7 +59,7 @@ function restoreSoloCopy(storage,copy,expected){
  if(current!==expected)throw Error('The current save changed. Check this browser again before restoring.');
  const check=readSoloCopies(storage);
  if(check.errors)throw Error('Safari could not read all save slots. No restore was attempted.');
- const candidate=check.copies.find(c=>c.key===copy.key&&c.raw===copy.raw);
+ const candidate=copy.key===null?fileCopy(copy.raw):check.copies.find(c=>c.key===copy.key&&c.raw===copy.raw);
  if(!candidate)throw Error('That copy is no longer in this Safari profile. Keep your downloaded file.');
  if(Number.isFinite(candidate.seed)&&check.copies.some(c=>c.seed===candidate.seed&&c.month>candidate.month))
   throw Error('There is a later copy of this career. Review that one instead.');
@@ -71,7 +91,7 @@ function reviewRestore(copy){
   try{
    restoreSoloCopy(window.localStorage,copy,expected);
    status.textContent='Active save verified: '+copy.name+' · '+niceDate(copy.month)+'.';
-   open.hidden=false;confirm.hidden=true;cancel.textContent='Close';open.focus();
+   open.href='./index.html?resume=4713&month='+copy.month;open.hidden=false;confirm.hidden=true;cancel.textContent='Close';open.focus();
   }catch(e){status.textContent=(e.name==='QuotaExceededError'?'Safari did not have space to confirm the restore. Keep your downloads.':e.message);}
  };
  review.showModal();
@@ -81,6 +101,17 @@ function downloadCopy(copy){
  const a=document.createElement('a');a.href=url;a.download='warehouse-tycoon-month-'+copy.month+'.json';document.body.append(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+document.getElementById('save-file').addEventListener('change',async event=>{
+ const input=event.currentTarget,file=input.files?.[0],status=document.getElementById('file-status');
+ input.value='';status.textContent='';
+ if(!file)return;
+ if(file.size>12*1024*1024){status.textContent='The selected file is too large to check here.';return;}
+ try{
+  const copy=fileCopy(await file.text());
+  status.textContent='File checked. Nothing has changed yet.';
+  reviewRestore(copy);
+ }catch(e){status.textContent=e instanceof SyntaxError?'That file is not a readable save. Choose the .json file from Files.':e.message;}
+});
 document.getElementById('check').addEventListener('click',()=>{
  const list=document.getElementById('saves'),status=document.getElementById('status');list.replaceChildren();
  let result;try{result=readSoloCopies(window.localStorage);}catch{result={copies:[],errors:1,unreadable:0};}

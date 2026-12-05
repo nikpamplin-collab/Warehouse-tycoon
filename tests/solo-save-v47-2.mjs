@@ -114,3 +114,27 @@ test('restore also works when the old primary is damaged and leaves plain JSON f
  assert.equal(store.get('warehouse_tycoon_dotv43'),latest);
  assert.equal(boot(app,91,store).run('state.month'),66);
 });
+
+test('using a downloaded June 2031 file works with no recovery copy in this browser',()=>{
+ const source=fs.readFileSync(new URL('save-recovery.html',folder),'utf8').match(/<script>([\s\S]+)<\/script>/)[1];
+ const ctx=vm.createContext({document:{getElementById:()=>({addEventListener(){}})}});
+ vm.runInContext(fs.readFileSync(new URL('lz-string-1.5.0.min.js',folder),'utf8')+'\n'+fs.readFileSync(new URL('save-encoding.js',folder),'utf8')+'\n'+source,ctx);
+ const g=campaign(), career=JSON.parse(g.store.get(key));
+ const before=JSON.stringify({...career,month:16,seed:0.7});
+ const store=new Map([[key,before]]);
+ g.run('state.month=65;state.player.cash=1e8;nextMonth(true);');
+ ctx.download=g.run('JSON.stringify(state)');
+ ctx.storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+ assert.equal(vm.runInContext('var file=fileCopy(download); file.month',ctx),66);
+ assert.equal(store.get(key),before);
+ assert.equal(vm.runInContext('file.name',ctx),'Later Logistics');
+ assert.throws(()=>vm.runInContext('fileCopy(download.replace("Later Logistics","<img>"))',ctx),/unsupported/);
+ assert.throws(()=>vm.runInContext('fileCopy(download.replace("Later Logistics","javascript:hi"))',ctx),/unsupported/);
+ assert.throws(()=>vm.runInContext('fileCopy("{}")',ctx),/not a readable Solo save/);
+ vm.runInContext('restoreSoloCopy(storage,file,storage.getItem(primaryKey))',ctx);
+ const reopened=boot(app,91,store);
+ assert.equal(reopened.run('state.month'),66);
+ assert.equal(reopened.run('state.player.name'),'Later Logistics');
+ assert.equal(reopened.run('state.player.history.length'),g.run('state.player.history.length'));
+ assert.equal(vm.runInContext('wtSaveDecode(storage.getItem(restoreKeys[0]))',ctx),before);
+});
