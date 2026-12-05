@@ -77,3 +77,26 @@ test('recovery lists and deduplicates later snapshots without calling any storag
  ctx.storage={getItem:k=>records.get(k),setItem(){throw Error('must not write');}};
  assert.equal(vm.runInContext('JSON.stringify(readSoloCopies(storage).copies.map(s=>s.month))',ctx),'[125,1]');
 });
+
+test('confirmed June 2031 restore keeps April 2027 and leaves the recovery copy unchanged',()=>{
+ const source=fs.readFileSync(new URL('save-recovery.html',folder),'utf8').match(/<script>([\s\S]+)<\/script>/)[1];
+ const ctx=vm.createContext({document:{getElementById:()=>({addEventListener(){}})}});
+ vm.runInContext(fs.readFileSync(new URL('lz-string-1.5.0.min.js',folder),'utf8')+'\n'+fs.readFileSync(new URL('save-encoding.js',folder),'utf8')+'\n'+source,ctx);
+ const g=campaign(), career=JSON.parse(g.store.get(key));
+ const current=JSON.stringify({...career,month:16}), later=JSON.stringify({...career,month:66});
+ const store=new Map([[key,current],[key+'_backup',later]]);
+ ctx.storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+ vm.runInContext('var later=readSoloCopies(storage).copies[0]; var expected=storage.getItem(primaryKey);',ctx);
+ assert.equal(store.get(key),current);
+ ctx.storage.setItem=(k,v)=>{if(k===key)throw Error('storage blocked');store.set(k,v);};
+ assert.throws(()=>vm.runInContext('restoreSoloCopy(storage,later,expected)',ctx),/storage blocked/);
+ assert.equal(store.get(key),current);
+ assert.equal(store.get(key+'_backup'),later);
+ ctx.storage.setItem=(k,v)=>store.set(k,v);
+ vm.runInContext('restoreSoloCopy(storage,later,expected)',ctx);
+ assert.equal(vm.runInContext('wtSaveDecode(storage.getItem(primaryKey))',ctx),later);
+ assert.equal(vm.runInContext('wtSaveDecode(storage.getItem(restoreKeys[0]))',ctx),current);
+ assert.equal(store.get(key+'_backup'),later);
+ assert.equal(boot(app,91,store).run('state.month'),66);
+ assert.throws(()=>vm.runInContext('restoreSoloCopy(storage,later,expected)',ctx),/changed/);
+});
